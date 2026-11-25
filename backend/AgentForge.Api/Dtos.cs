@@ -31,6 +31,12 @@ public record WorkItemDto(Guid Id, Guid DemandId, string Title, string Descripti
 public record ApprovalDto(Guid Id, string Title, Guid? ProjectId, string Project, Guid DemandId, string Demand, int ReworkCount,
     int Estimate, string? BranchName, DateTime CreatedAt, DateTime? WaitingSince);
 
+/// <summary>Item que precisa de ação humana, com o tipo de pendência.</summary>
+public record PendingActionDto(Guid Id, string Title, Guid? ProjectId, string Project, Guid DemandId, string Demand,
+    string Kind, string? Detail, int ReworkCount, string? BranchName, DateTime CreatedAt, DateTime? WaitingSince);
+
+public record PendingActionsDto(List<PendingActionDto> Items, int TotalCount);
+
 public record AgentRunDto(Guid Id, Guid? DemandId, Guid? WorkItemId, AgentRole Role, string Prompt, string Output,
     decimal CostUsd, long DurationMs, AgentRunStatus Status, DateTime StartedAt, DateTime? FinishedAt);
 

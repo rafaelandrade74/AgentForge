@@ -364,6 +364,26 @@ export interface Approval {
   waitingSince: string | null;
 }
 
+export interface PendingAction {
+  id: string;
+  title: string;
+  projectId: string | null;
+  project: string;
+  demandId: string;
+  demand: string;
+  kind: 'approval' | 'blocked' | 'push-error';
+  detail: string | null;
+  reworkCount: number;
+  branchName: string | null;
+  createdAt: string;
+  waitingSince: string | null;
+}
+
+export interface PendingActions {
+  items: PendingAction[];
+  totalCount: number;
+}
+
 export interface PushResult {
   branch: string;
   pushedAt: string;

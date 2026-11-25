@@ -22,6 +22,8 @@ public static class CrudEndpoints
         MapRoleConfigs(api.MapGroup("/role-configs").WithTags("RoleConfigs"));
         api.MapGet("/approvals", (AppDbContext db, CancellationToken ct) => ApprovalsAsync(db, ct))
             .WithTags("WorkItems").WithSummary("Tarefas aguardando a aprovação da entrega, de todos os projetos (as mais antigas primeiro).");
+        api.MapGet("/pending-actions", (AppDbContext db, CancellationToken ct) => PendingActionsAsync(db, ct))
+            .WithTags("WorkItems").WithSummary("Tudo que precisa de ação humana: aprovações, bloqueios, erros de push.");
     }
 
     internal static async Task<List<ApprovalDto>> ApprovalsAsync(AppDbContext db, CancellationToken ct) =>
@@ -43,6 +45,43 @@ public static class CrudEndpoints
             return new ApprovalDto(a.Id, a.Title, a.ProjectId, proj?.Name ?? "", a.DemandId, a.Demand, a.ReworkCount, a.Estimate, a.BranchName, a.CreatedAt, a.WaitingSince);
         })
         .ToList();
+
+    internal static async Task<PendingActionsDto> PendingActionsAsync(AppDbContext db, CancellationToken ct)
+    {
+        var states = new[] { WorkItemState.AwaitingApproval, WorkItemState.Blocked };
+        var items = await db.WorkItems.AsNoTracking()
+            .Where(w => states.Contains(w.State) || (w.State == WorkItemState.Done && w.PushError != null))
+            .Join(db.Demands, w => w.DemandId, d => d.Id, (w, d) => new { Item = w, Demand = d })
+            .Select(x => new
+            {
+                x.Item.Id, x.Item.Title,
+                ProjectId = x.Item.ProjectId ?? x.Demand.ProjectId,
+                DemandId = x.Demand.Id, Demand = x.Demand.Title,
+                x.Item.State, x.Item.ReworkCount, x.Item.BranchName, x.Item.CreatedAt,
+                x.Item.BlockedReason, x.Item.PushError,
+                WaitingSince = db.AgentRuns.Where(r => r.WorkItemId == x.Item.Id).Max(r => r.FinishedAt),
+            })
+            .ToListAsync(ct);
+
+        var projectIds = items.Where(i => i.ProjectId.HasValue).Select(i => i.ProjectId!.Value).Distinct().ToList();
+        var projectNames = await db.Projects.AsNoTracking().Where(p => projectIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.Name, ct);
+
+        var list = items
+            .OrderBy(a => a.WaitingSince ?? a.CreatedAt)
+            .Select(a =>
+            {
+                var (kind, detail) = a.State switch
+                {
+                    WorkItemState.AwaitingApproval => ("approval", (string?)null),
+                    WorkItemState.Blocked => ("blocked", a.BlockedReason),
+                    _ => ("push-error", Secrets.MaskUrls(a.PushError ?? "")),
+                };
+                var project = a.ProjectId.HasValue && projectNames.TryGetValue(a.ProjectId.Value, out var n) ? n : "";
+                return new PendingActionDto(a.Id, a.Title, a.ProjectId, project, a.DemandId, a.Demand, kind, detail, a.ReworkCount, a.BranchName, a.CreatedAt, a.WaitingSince);
+            })
+            .ToList();
+        return new PendingActionsDto(list, list.Count);
+    }
 
     private static IResult Invalid(string field, string message) =>
         Results.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });

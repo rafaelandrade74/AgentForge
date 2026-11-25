@@ -330,7 +330,7 @@ interface NavItem { path: string; label: string; group: 'main' | 'config'; svgCo
 })
 export class ShellComponent {
   refreshPending(): void {
-    this.api.approvals().subscribe({ next: (a) => this.pending.set(a.length), error: () => undefined });
+    this.api.pendingActions().subscribe({ next: (r) => this.pending.set(r.totalCount), error: () => undefined });
   }
 
   readonly auth = inject(AuthService);
@@ -348,7 +348,7 @@ export class ShellComponent {
 
   readonly mainNav: NavItem[] = [
     { path: '/', label: 'Projetos', group: 'main', svgContent: this.svg('<path d="M2 4.5A1.5 1.5 0 013.5 3h3.59a1.5 1.5 0 011.06.44l1.41 1.41a1.5 1.5 0 001.06.44H14.5A1.5 1.5 0 0116 6.79V13.5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 012 13.5V4.5z" fill="currentColor"/>') },
-    { path: '/approvals', label: 'Aprovações', group: 'main', svgContent: this.svg('<path d="M9 1.5a7.5 7.5 0 100 15 7.5 7.5 0 000-15zM8 5h2v4.59l2.7 2.71-1.4 1.41L8 10.41V5z" fill="currentColor"/>') },
+    { path: '/approvals', label: 'Pendências', group: 'main', svgContent: this.svg('<path d="M9 1.5a7.5 7.5 0 100 15 7.5 7.5 0 000-15zM8 5h2v4.59l2.7 2.71-1.4 1.41L8 10.41V5z" fill="currentColor"/>') },
     { path: '/live', label: 'Ao vivo', group: 'main', svgContent: this.svg('<circle cx="5" cy="9" r="2" fill="currentColor"/><circle cx="13" cy="9" r="2" fill="currentColor"/><circle cx="9" cy="4" r="2" fill="currentColor" opacity=".5"/><circle cx="9" cy="14" r="2" fill="currentColor" opacity=".5"/>') },
     { path: '/chat', label: 'Chat', group: 'main', svgContent: this.svg('<path d="M3 3.5A1.5 1.5 0 014.5 2h9A1.5 1.5 0 0115 3.5v8a1.5 1.5 0 01-1.5 1.5H6l-3 3V3.5z" fill="currentColor"/>') },
   ];

@@ -386,7 +386,10 @@ public partial class WorkItemProcessor(
         var item = await db.WorkItems.Include(w => w.Dependencies).FirstOrDefaultAsync(w => w.Id == id);
         if (item is null) return ActionOutcome.NotFound;
         if (WorkflowDefinition.Next(item.State, evt) is null) return ActionOutcome.InvalidState;
-        var project = await db.Projects.FirstAsync(p => p.Id == db.Demands.First(d => d.Id == item.DemandId).ProjectId);
+        var demand = await db.Demands.AsNoTracking().FirstAsync(d => d.Id == item.DemandId);
+        var projectId = item.ProjectId ?? demand.ProjectId
+            ?? throw new InvalidOperationException($"WorkItem {id} sem projeto (demand {demand.Id} de grupo, tarefa sem ProjectId).");
+        var project = await db.Projects.FirstAsync(p => p.Id == projectId);
 
         if (evt == WorkflowEvent.HumanRejected && !string.IsNullOrWhiteSpace(comment))
             db.ReviewFindings.Add(new ReviewFinding

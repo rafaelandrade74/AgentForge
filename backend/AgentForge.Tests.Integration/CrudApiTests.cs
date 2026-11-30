@@ -157,7 +157,7 @@ public class CrudApiTests : IAsyncLifetime
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AgentForge.Infrastructure.Persistence.AppDbContext>();
-            var run = new AgentForge.Domain.AgentRun { DemandId = demand, Role = AgentForge.Domain.AgentRole.ScrumMaster, Prompt = "PROMPT", Output = "SAIDA", CostUsd = 0.5m };
+            var run = new AgentForge.Domain.AgentRun { DemandId = demand, Role = AgentForge.Domain.AgentRole.Orchestrator, Prompt = "PROMPT", Output = "SAIDA", CostUsd = 0.5m };
             db.AgentRuns.Add(run);
             await db.SaveChangesAsync();
             runId = run.Id;
@@ -201,7 +201,7 @@ public class CrudApiTests : IAsyncLifetime
             var db = scope.ServiceProvider.GetRequiredService<AgentForge.Infrastructure.Persistence.AppDbContext>();
             var run = new AgentForge.Domain.AgentRun { DemandId = demand, WorkItemId = b, Role = AgentForge.Domain.AgentRole.Dev, Prompt = "p" };
             db.AgentRuns.Add(run);
-            db.ReviewFindings.Add(new AgentForge.Domain.ReviewFinding { WorkItemId = b, AgentRunId = run.Id, Role = AgentForge.Domain.AgentRole.TechLead, Message = "m" });
+            db.ReviewFindings.Add(new AgentForge.Domain.ReviewFinding { WorkItemId = b, AgentRunId = run.Id, Role = AgentForge.Domain.AgentRole.Reviewer, Message = "m" });
             await db.SaveChangesAsync();
         }
 

@@ -50,11 +50,11 @@ public partial class WorkItemProcessor(
             WorkItemState.InDevelopment when !demand.HasRole(AgentRole.Dev) =>
                 Continue(await TransitionAsync(item, project, WorkflowEvent.DevDone, ct: ct)),
             WorkItemState.InDevelopment => await DevStepAsync(item, demand, project, ct),
-            WorkItemState.TechLeadReview when !demand.HasRole(AgentRole.TechLead) && !demand.HasRole(AgentRole.Security) =>
+            WorkItemState.ReviewerReview when !demand.HasRole(AgentRole.Reviewer) && !demand.HasRole(AgentRole.Security) =>
                 Continue(await TransitionAsync(item, project, WorkflowEvent.ReviewsApproved, ct: ct)),
-            WorkItemState.TechLeadReview when !demand.HasRole(AgentRole.TechLead) =>
-                Continue(await TransitionAsync(item, project, WorkflowEvent.TechLeadApproved, ct: ct)),
-            WorkItemState.TechLeadReview => await ReviewStepAsync(item, demand, project, ct),
+            WorkItemState.ReviewerReview when !demand.HasRole(AgentRole.Reviewer) =>
+                Continue(await TransitionAsync(item, project, WorkflowEvent.ReviewerApproved, ct: ct)),
+            WorkItemState.ReviewerReview => await ReviewStepAsync(item, demand, project, ct),
             WorkItemState.SecurityReview when !demand.HasRole(AgentRole.Security) =>
                 Continue(await TransitionAsync(item, project, WorkflowEvent.SecurityApproved, ct: ct)),
             WorkItemState.SecurityReview => await SecurityStepAsync(item, demand, project, ct),
@@ -108,7 +108,7 @@ public partial class WorkItemProcessor(
             w => w.BranchName = ws.Branch, ct: ct));
     }
 
-    /// <summary>O ambiente alternativo do papel no projeto (Tech Lead/Security numa máquina leve); null = o do projeto.</summary>
+    /// <summary>O ambiente alternativo do papel no projeto (Reviewer/Security numa máquina leve); null = o do projeto.</summary>
     private async Task<RoleEnvironment?> RoleEnvironmentAsync(Project project, AgentRole role, CancellationToken ct) =>
         await db.ProjectRoleEnvironments.AsNoTracking().Where(r => r.ProjectId == project.Id && r.Role == role)
             .Select(r => new RoleEnvironment(r.EnvironmentId)).FirstOrDefaultAsync(ct);
@@ -118,20 +118,20 @@ public partial class WorkItemProcessor(
         var ws = await OpenWorkspaceAsync(item, project, ct);
         var diff = await DiffAsync(project, ws.Path, ws.BaseCommit, ct);
         var parallel = options.Value.MaxConcurrency > 1;
-        var tlEnv = await RoleEnvironmentAsync(project, AgentRole.TechLead, ct);
+        var tlEnv = await RoleEnvironmentAsync(project, AgentRole.Reviewer, ct);
         var secEnv = await RoleEnvironmentAsync(project, AgentRole.Security, ct);
 
-        var tlTask = executor.RunAsync(AgentRole.TechLead, PromptBuilder.TechLead(item, project, diff, repoAvailable: tlEnv is null), ws.Path,
+        var tlTask = executor.RunAsync(AgentRole.Reviewer, PromptBuilder.Reviewer(item, project, diff, repoAvailable: tlEnv is null), ws.Path,
             project.Id, demand.Id, item.Id, json => Task.FromResult(OutputParsers.ParseReview(json)), ct, tlEnv);
         var secTask = parallel
             ? executor.RunAsync(AgentRole.Security, PromptBuilder.Security(item, project, diff, repoAvailable: secEnv is null), ws.Path,
                 project.Id, demand.Id, item.Id, json => Task.FromResult(OutputParsers.ParseReview(json)), ct, secEnv)
             : null;
 
-        var reviews = new List<(AgentRole Role, ExecResult<ReviewReport> Result)> { (AgentRole.TechLead, await tlTask) };
+        var reviews = new List<(AgentRole Role, ExecResult<ReviewReport> Result)> { (AgentRole.Reviewer, await tlTask) };
         if (secTask is not null) reviews.Add((AgentRole.Security, await secTask));
 
-        return await ConcludeReviewsAsync(item, project, reviews, parallel ? WorkflowEvent.ReviewsApproved : WorkflowEvent.TechLeadApproved, ct);
+        return await ConcludeReviewsAsync(item, project, reviews, parallel ? WorkflowEvent.ReviewsApproved : WorkflowEvent.ReviewerApproved, ct);
     }
 
     private async Task<StepResult> SecurityStepAsync(WorkItem item, Demand demand, Project project, CancellationToken ct)
@@ -303,8 +303,8 @@ public partial class WorkItemProcessor(
     }
 
     /// <summary>
-    /// Quando uma tarefa é cancelada, o Scrum Master reavalia as dependentes: remove a dependência (ajustando
-    /// descrição/critérios) ou bloqueia para decisão humana. Se o Scrum Master falhar, as dependentes vão para Blocked.
+    /// Quando uma tarefa é cancelada, o Orquestrador reavalia as dependentes: remove a dependência (ajustando
+    /// descrição/critérios) ou bloqueia para decisão humana. Se o Orquestrador falhar, as dependentes vão para Blocked.
     /// </summary>
     private async Task ReassessDependentsAsync(WorkItem cancelled, Project project)
     {
@@ -315,10 +315,10 @@ public partial class WorkItemProcessor(
         if (dependents.Count == 0) return;
 
         var repo = await workspaces.EnsureRepositoryAsync(project, CancellationToken.None);
-        var prompt = PromptBuilder.ScrumMasterReassess(cancelled, dependents, project);
+        var prompt = PromptBuilder.OrchestratorReassess(cancelled, dependents, project);
         var validIds = dependents.Select(d => d.Id).ToHashSet();
 
-        var result = await executor.RunAsync(AgentRole.ScrumMaster, prompt, repo,
+        var result = await executor.RunAsync(AgentRole.Orchestrator, prompt, repo,
             project.Id, null, null,
             json => Task.FromResult(OutputParsers.ParseReassessment(json, validIds)),
             CancellationToken.None);
@@ -347,7 +347,7 @@ public partial class WorkItemProcessor(
         }
         else
         {
-            logger.LogWarning("Scrum Master falhou ao reavaliar dependentes da tarefa cancelada {Id}: {Error}", cancelled.Id, result.Error);
+            logger.LogWarning("Orquestrador falhou ao reavaliar dependentes da tarefa cancelada {Id}: {Error}", cancelled.Id, result.Error);
             foreach (var dep in dependents)
                 await BlockDependentAsync(dep, project, cancelled);
         }
@@ -399,9 +399,10 @@ public partial class WorkItemProcessor(
         if (item is null) return ActionOutcome.NotFound;
         if (WorkflowDefinition.Next(item.State, evt) is null) return ActionOutcome.InvalidState;
         var demand = await db.Demands.AsNoTracking().FirstAsync(d => d.Id == item.DemandId);
-        var projectId = item.ProjectId ?? demand.ProjectId
-            ?? throw new InvalidOperationException($"WorkItem {id} sem projeto (demand {demand.Id} de grupo, tarefa sem ProjectId).");
-        var project = await db.Projects.FirstAsync(p => p.Id == projectId);
+        var projectId = item.ProjectId ?? demand.ProjectId;
+        if (projectId is null && evt != WorkflowEvent.Cancel)
+            throw new InvalidOperationException($"WorkItem {id} sem projeto (demand {demand.Id} de grupo, tarefa sem ProjectId).");
+        var project = projectId is not null ? await db.Projects.FirstAsync(p => p.Id == projectId) : null;
 
         if (evt == WorkflowEvent.HumanRejected && !string.IsNullOrWhiteSpace(comment))
             db.ReviewFindings.Add(new ReviewFinding
@@ -411,6 +412,18 @@ public partial class WorkItemProcessor(
 
         // Retomar um Blocked é uma decisão humana: zera o contador de retrabalho.
         Action<WorkItem>? mutate = evt == WorkflowEvent.Retry ? w => w.ReworkCount = 0 : null;
+        if (project is null)
+        {
+            // Tarefa de grupo sem ProjectId: só pode cancelar — faz a transição diretamente.
+            var next = WorkflowDefinition.Next(item.State, evt);
+            if (next is null) return ActionOutcome.InvalidState;
+            item.State = next.Value;
+            item.BlockedReason = null;
+            item.BlockedFromState = null;
+            item.WaitingReason = null;
+            await db.SaveChangesAsync();
+            return ActionOutcome.Ok;
+        }
         if (!await TransitionAsync(item, project, evt, mutate)) return ActionOutcome.InvalidState;
 
         queue.EnqueueWorkItem(id);

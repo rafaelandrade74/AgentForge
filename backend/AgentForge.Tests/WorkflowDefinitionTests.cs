@@ -12,8 +12,8 @@ public class WorkflowDefinitionTests
         {
             (WorkflowEvent.HumanApproved, WorkItemState.Todo),
             (WorkflowEvent.Started, WorkItemState.InDevelopment),
-            (WorkflowEvent.DevDone, WorkItemState.TechLeadReview),
-            (WorkflowEvent.TechLeadApproved, WorkItemState.SecurityReview),
+            (WorkflowEvent.DevDone, WorkItemState.ReviewerReview),
+            (WorkflowEvent.ReviewerApproved, WorkItemState.SecurityReview),
             (WorkflowEvent.SecurityApproved, WorkItemState.Qa),
             (WorkflowEvent.QaPassed, WorkItemState.AwaitingApproval),
             (WorkflowEvent.HumanApproved, WorkItemState.Done),
@@ -27,7 +27,7 @@ public class WorkflowDefinitionTests
     }
 
     [Theory]
-    [InlineData(WorkItemState.TechLeadReview, WorkflowEvent.ChangesRequested)]
+    [InlineData(WorkItemState.ReviewerReview, WorkflowEvent.ChangesRequested)]
     [InlineData(WorkItemState.SecurityReview, WorkflowEvent.ChangesRequested)]
     [InlineData(WorkItemState.Qa, WorkflowEvent.QaFailed)]
     [InlineData(WorkItemState.AwaitingApproval, WorkflowEvent.HumanRejected)]
@@ -36,7 +36,7 @@ public class WorkflowDefinitionTests
         Assert.Equal(WorkItemState.InDevelopment, WorkflowDefinition.Next(from, evt));
 
     [Theory]
-    [InlineData(WorkItemState.TechLeadReview, WorkItemState.TechLeadReview)]
+    [InlineData(WorkItemState.ReviewerReview, WorkItemState.ReviewerReview)]
     [InlineData(WorkItemState.SecurityReview, WorkItemState.SecurityReview)]
     [InlineData(WorkItemState.Qa, WorkItemState.Qa)]
     [InlineData(WorkItemState.InDevelopment, WorkItemState.InDevelopment)]
@@ -76,8 +76,8 @@ public class WorkflowDefinitionTests
     }
 
     [Theory]
-    [InlineData(WorkItemState.InDevelopment, WorkItemState.TechLeadReview)]
-    [InlineData(WorkItemState.TechLeadReview, WorkItemState.SecurityReview)]
+    [InlineData(WorkItemState.InDevelopment, WorkItemState.ReviewerReview)]
+    [InlineData(WorkItemState.ReviewerReview, WorkItemState.SecurityReview)]
     [InlineData(WorkItemState.SecurityReview, WorkItemState.Qa)]
     [InlineData(WorkItemState.Qa, WorkItemState.AwaitingApproval)]
     public void Skip_advances_to_next_stage(WorkItemState from, WorkItemState expected) =>

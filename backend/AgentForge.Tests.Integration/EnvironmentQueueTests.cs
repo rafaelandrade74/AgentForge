@@ -463,14 +463,14 @@ public sealed class EnvironmentQueueTests(PostgresFixture pg) : IAsyncLifetime
         await h.WithDb(async db =>
         {
             db.ProjectRoleEnvironments.AddRange(
-                new ProjectRoleEnvironment { ProjectId = project.Id, Role = AgentRole.TechLead, EnvironmentId = light },
+                new ProjectRoleEnvironment { ProjectId = project.Id, Role = AgentRole.Reviewer, EnvironmentId = light },
                 new ProjectRoleEnvironment { ProjectId = project.Id, Role = AgentRole.Security, EnvironmentId = light });
             await db.SaveChangesAsync();
             return 0;
         });
         var where = Path.Combine(_temp, "pwd");
         Directory.CreateDirectory(where);
-        foreach (var role in new[] { AgentRole.TechLead, AgentRole.Security, AgentRole.Qa })
+        foreach (var role in new[] { AgentRole.Reviewer, AgentRole.Security, AgentRole.Qa })
         {
             var json = role == AgentRole.Qa ? ScriptedAdapter.QaPassed : ScriptedAdapter.Approved;
             adapter.RawShell[role] = $"pwd > '{where}/{role}'; printf '%s\\n' 'result:{json}'";
@@ -480,7 +480,7 @@ public sealed class EnvironmentQueueTests(PostgresFixture pg) : IAsyncLifetime
         Assert.True(await h.UntilItems(demand.Id, items => items.Count == 1 && items.All(i => i.State == WorkItemState.Done), 120));
 
         var lightScratch = Path.Combine(_temp, "scratch-leve");
-        foreach (var role in new[] { AgentRole.TechLead, AgentRole.Security })
+        foreach (var role in new[] { AgentRole.Reviewer, AgentRole.Security })
         {
             Assert.Equal(lightScratch, (await File.ReadAllTextAsync($"{where}/{role}")).Trim());     // sem o worktree
             var request = adapter.Requests.First(r => r.Role == role);
@@ -495,8 +495,8 @@ public sealed class EnvironmentQueueTests(PostgresFixture pg) : IAsyncLifetime
 
         // o histórico diz onde cada papel rodou
         var runs = await h.WithDb(db => db.AgentRuns.AsNoTracking().ToListAsync());
-        Assert.All(runs.Where(r => r.Role is AgentRole.TechLead or AgentRole.Security), r => Assert.Equal(light, r.EnvironmentId));
-        Assert.All(runs.Where(r => r.Role is AgentRole.Dev or AgentRole.Qa or AgentRole.ScrumMaster), r => Assert.Equal(stack, r.EnvironmentId));
+        Assert.All(runs.Where(r => r.Role is AgentRole.Reviewer or AgentRole.Security), r => Assert.Equal(light, r.EnvironmentId));
+        Assert.All(runs.Where(r => r.Role is AgentRole.Dev or AgentRole.Qa or AgentRole.Orchestrator), r => Assert.Equal(stack, r.EnvironmentId));
     }
 
     [PosixFact]
@@ -511,7 +511,7 @@ public sealed class EnvironmentQueueTests(PostgresFixture pg) : IAsyncLifetime
         var (project, demand) = await Project(h, stack);
         await h.WithDb(async db =>
         {
-            db.ProjectRoleEnvironments.Add(new ProjectRoleEnvironment { ProjectId = project.Id, Role = AgentRole.TechLead, EnvironmentId = light });
+            db.ProjectRoleEnvironments.Add(new ProjectRoleEnvironment { ProjectId = project.Id, Role = AgentRole.Reviewer, EnvironmentId = light });
             await db.SaveChangesAsync();
             return 0;
         });
@@ -520,7 +520,7 @@ public sealed class EnvironmentQueueTests(PostgresFixture pg) : IAsyncLifetime
         await h.WithActions(x => x.StartDemandAsync(demand.Id));
 
         Assert.True(await OrchestratorHarness.UntilAsync(() => h.WithDb(async db =>
-            await db.WorkItems.AnyAsync(w => w.DemandId == demand.Id && w.State == WorkItemState.TechLeadReview && w.WaitingReason != null)), 60));
+            await db.WorkItems.AnyAsync(w => w.DemandId == demand.Id && w.State == WorkItemState.ReviewerReview && w.WaitingReason != null)), 60));
         Assert.DoesNotContain(await h.WithDb(db => db.WorkItems.AsNoTracking().ToListAsync()), w => w.State == WorkItemState.Blocked);
 
         lightMachine.Down = false;

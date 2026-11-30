@@ -17,7 +17,7 @@ public static class WorkflowEndpoints
 
         var demands = api.MapGroup("/demands").WithTags("Workflow");
         demands.MapPost("/{id:guid}/start", async (Guid id, WorkflowActions a) => Reply(await a.StartDemandAsync(id)))
-            .WithSummary("Inicia o refinamento da demanda pelo Scrum Master.");
+            .WithSummary("Inicia o refinamento da demanda pelo Orquestrador.");
         demands.MapPost("/{id:guid}/approve-plan", async (Guid id, WorkflowActions a) => Reply(await a.ApprovePlanAsync(id)))
             .WithSummary("Aprovação humana do plano: libera as tarefas em Backlog.");
         demands.MapPost("/{id:guid}/push", async (Guid id, PullRequestService prs, CancellationToken ct) =>

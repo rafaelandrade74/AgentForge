@@ -6,7 +6,7 @@ import { ApiService } from '../core/api.service';
 
 const ALL_ROLES = [
   { key: 'Dev', label: 'Dev' },
-  { key: 'TechLead', label: 'Tech Lead' },
+  { key: 'Reviewer', label: 'Reviewer' },
   { key: 'Security', label: 'Security' },
   { key: 'Qa', label: 'QA' },
 ];
@@ -21,7 +21,7 @@ const ALL_ROLES = [
       <div class="page-header">
         <div>
           <div class="page-title">Nova demanda</div>
-          <div class="page-subtitle">Descreva o que precisa ser feito em linguagem natural. O Scrum Master vai ler o repositório e quebrar a demanda em tarefas.</div>
+          <div class="page-subtitle">Descreva o que precisa ser feito em linguagem natural. O Orquestrador vai ler o repositório e quebrar a demanda em tarefas.</div>
         </div>
       </div>
 
@@ -84,7 +84,7 @@ export class NewDemandPage {
   title = '';
   description = '';
   readonly roles = ALL_ROLES;
-  selectedRoles: Record<string, boolean> = { Dev: true, TechLead: true, Security: true, Qa: true };
+  selectedRoles: Record<string, boolean> = { Dev: true, Reviewer: true, Security: true, Qa: true };
 
   private get groupId(): string | null { return this.route.snapshot.queryParamMap.get('projectGroupId'); }
 

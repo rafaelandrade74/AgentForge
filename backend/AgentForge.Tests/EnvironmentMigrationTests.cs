@@ -81,7 +81,7 @@ public sealed class EnvironmentMigrationTests : IAsyncLifetime
         await _factory.SeedAsync(async db =>
         {
             db.Demands.Add(new Demand { Id = demandId, ProjectId = projId, Title = "D" });
-            db.AgentRuns.Add(new AgentRun { DemandId = demandId, Status = AgentRunStatus.Running, Role = AgentRole.ScrumMaster });
+            db.AgentRuns.Add(new AgentRun { DemandId = demandId, Status = AgentRunStatus.Running, Role = AgentRole.Orchestrator });
             await db.SaveChangesAsync();
         });
 

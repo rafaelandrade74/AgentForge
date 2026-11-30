@@ -7,8 +7,8 @@ import { RoleConfig } from '../core/models';
 
 const ROLE_ICONS: Record<string, { color: string; svg: string }> = {
   Dev: { color: 'var(--accent)', svg: '<circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 9h6M9 6v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' },
-  ScrumMaster: { color: 'var(--info)', svg: '<circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 5v4l2.5 1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' },
-  TechLead: { color: 'var(--warning)', svg: '<path d="M9 2l6.5 11H2.5L9 2z" fill="none" stroke="currentColor" stroke-width="1.5"/>' },
+  Orchestrator: { color: 'var(--info)', svg: '<circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 5v4l2.5 1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' },
+  Reviewer: { color: 'var(--warning)', svg: '<path d="M9 2l6.5 11H2.5L9 2z" fill="none" stroke="currentColor" stroke-width="1.5"/>' },
   Security: { color: 'var(--danger)', svg: '<path d="M9 2a2.5 2.5 0 00-2.5 2.5V6h5V4.5A2.5 2.5 0 009 2zM5 6V4.5a4 4 0 118 0V6h1.5A1.5 1.5 0 0116 7.5v7a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 012 14.5v-7A1.5 1.5 0 013.5 6H5z"/>' },
   QA: { color: 'var(--success)', svg: '<circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 9l2 2 4-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' },
 };

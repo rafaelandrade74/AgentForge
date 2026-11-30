@@ -249,7 +249,7 @@ public sealed partial class PullRequestService(
             foreach (var t in taskTitles) sb.AppendLine($"- {t}");
             sb.AppendLine();
         }
-        sb.AppendLine($"Passou por Dev, Tech Lead, Security e QA e foi aprovada por uma pessoa no AgentForge (projeto {project.Name}).");
+        sb.AppendLine($"Passou por Dev, Reviewer, Security e QA e foi aprovada por uma pessoa no AgentForge (projeto {project.Name}).");
         return sb.ToString().TrimEnd();
     }
 
@@ -287,7 +287,7 @@ public sealed partial class PullRequestService(
         if (item.Dependencies.Count > 0)
             sb.AppendLine("> Este branch já contém o trabalho das tarefas das quais depende: " +
                           string.Join(", ", item.Dependencies.Select(d => $"\"{d.Title}\"")) + ".").AppendLine();
-        sb.AppendLine($"Passou por Dev, Tech Lead, Security e QA e foi aprovada por uma pessoa no AgentForge (projeto {project.Name}).");
+        sb.AppendLine($"Passou por Dev, Reviewer, Security e QA e foi aprovada por uma pessoa no AgentForge (projeto {project.Name}).");
         return sb.ToString().TrimEnd();
     }
 }

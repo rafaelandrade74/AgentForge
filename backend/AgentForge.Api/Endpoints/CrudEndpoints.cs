@@ -135,8 +135,8 @@ public static class CrudEndpoints
     internal static ProjectDto ToDtoWithRoles(Project p, IReadOnlyDictionary<string, Guid>? roles) =>
         ToDto(p) with { RoleEnvironments = roles is { Count: > 0 } ? new Dictionary<string, Guid>(roles) : null };
 
-    /// <summary>Só Tech Lead e Security podem rodar em outro ambiente: Dev e QA precisam do worktree, que mora no ambiente do projeto.</summary>
-    internal static readonly AgentRole[] MovableRoles = [AgentRole.TechLead, AgentRole.Security];
+    /// <summary>Só Reviewer e Security podem rodar em outro ambiente: Dev e QA precisam do worktree, que mora no ambiente do projeto.</summary>
+    internal static readonly AgentRole[] MovableRoles = [AgentRole.Reviewer, AgentRole.Security];
 
     private static async Task<Dictionary<Guid, Dictionary<string, Guid>>> RolesByProjectAsync(AppDbContext db) =>
         (await db.ProjectRoleEnvironments.AsNoTracking().ToListAsync())
@@ -151,7 +151,7 @@ public static class CrudEndpoints
         foreach (var (name, environmentId) in i.RoleEnvironments ?? [])
         {
             if (!Enum.TryParse<AgentRole>(name, out var role) || !MovableRoles.Contains(role))
-                return Invalid(nameof(i.RoleEnvironments), $"O papel '{name}' não pode mudar de ambiente (só TechLead e Security: Dev e QA usam o worktree do projeto).");
+                return Invalid(nameof(i.RoleEnvironments), $"O papel '{name}' não pode mudar de ambiente (só Reviewer e Security: Dev e QA usam o worktree do projeto).");
             if (environmentId is { } id && !await db.ExecutionEnvironments.AnyAsync(e => e.Id == id))
                 return Invalid(nameof(i.RoleEnvironments), $"Ambiente do papel {name} não encontrado.");
         }
@@ -320,7 +320,7 @@ public static class CrudEndpoints
             await db.Demands.Where(d => d.Id == id).ExecuteDeleteAsync() > 0 ? Results.NoContent() : Results.NotFound());
     }
 
-    private static readonly HashSet<string> ValidRoles = ["Dev", "TechLead", "Security", "Qa"];
+    private static readonly HashSet<string> ValidRoles = ["Dev", "Reviewer", "Security", "Qa"];
     private static string? NormalizeRoles(string? roles)
     {
         if (string.IsNullOrWhiteSpace(roles)) return null;

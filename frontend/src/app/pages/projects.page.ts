@@ -80,7 +80,7 @@ const EMPTY: ProjectInput = { name: '', repositoryUrl: '', baseBranch: 'main', b
             </div>
             @if (environments().length > 0) {
               <div class="form-group full" data-testid="role-envs">
-                <p style="font-size:12px;color:var(--text-2);margin-bottom:8px">Revisão em outra máquina (opcional): Tech Lead e Security recebem só o diff, sem o repositório. Dev e QA ficam sempre no ambiente do projeto.</p>
+                <p style="font-size:12px;color:var(--text-2);margin-bottom:8px">Revisão em outra máquina (opcional): Reviewer e Security recebem só o diff, sem o repositório. Dev e QA ficam sempre no ambiente do projeto.</p>
                 <div class="form-grid">
                   @for (role of movableRoles; track role.key) {
                     <div class="form-group"><div class="form-label">{{ role.label }} roda em</div>
@@ -211,7 +211,7 @@ export class ProjectsPage {
   readonly ungroupedProjects = computed(() => this.projects().filter(p => !p.projectGroupId));
   projectsOfGroup(groupId: string): Project[] { return this.projects().filter(p => p.projectGroupId === groupId); }
   /** Só estes papéis podem rodar em outra máquina (revisam pelo diff); Dev e QA precisam do worktree do projeto. */
-  readonly movableRoles = [{ key: 'TechLead', label: 'Tech Lead' }, { key: 'Security', label: 'Security' }];
+  readonly movableRoles = [{ key: 'Reviewer', label: 'Reviewer' }, { key: 'Security', label: 'Security' }];
 
   roleEnv(role: string): string | null {
     return this.draft.roleEnvironments?.[role] ?? null;

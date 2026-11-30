@@ -15,7 +15,7 @@ public class EnvironmentMigrationService(
 {
     private static readonly WorkItemState[] ActiveStates =
     [
-        WorkItemState.InDevelopment, WorkItemState.TechLeadReview, WorkItemState.SecurityReview,
+        WorkItemState.InDevelopment, WorkItemState.ReviewerReview, WorkItemState.SecurityReview,
         WorkItemState.Qa, WorkItemState.AwaitingApproval, WorkItemState.Blocked,
     ];
 
@@ -103,7 +103,7 @@ public class EnvironmentMigrationService(
             var roleCount = await db.ProjectRoleEnvironments.CountAsync(
                 r => r.ProjectId == projectId && r.EnvironmentId == sourceEnvId, ct);
             if (roleCount > 0)
-                warnings.Add($"Há {roleCount} papel(is) (Tech Lead/Security) ainda apontando para o ambiente anterior. Ajuste na tela do projeto se necessário.");
+                warnings.Add($"Há {roleCount} papel(is) (Reviewer/Security) ainda apontando para o ambiente anterior. Ajuste na tela do projeto se necessário.");
         }
 
         // Clone/fetch no target e criar branches locais

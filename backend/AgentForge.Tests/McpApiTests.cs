@@ -261,7 +261,7 @@ public sealed class McpApiTests : IAsyncLifetime
         var (projectId, demandId, itemId) = await SeedAsync(WorkItemState.AwaitingApproval);
         await _factory.SeedAsync(async db =>
         {
-            db.ReviewFindings.Add(new ReviewFinding { WorkItemId = itemId, Role = AgentRole.TechLead, Message = "Renomear X", Resolved = true });
+            db.ReviewFindings.Add(new ReviewFinding { WorkItemId = itemId, Role = AgentRole.Reviewer, Message = "Renomear X", Resolved = true });
             db.AgentRuns.Add(new AgentRun { WorkItemId = itemId, DemandId = demandId, Role = AgentRole.Dev, Prompt = "p", Output = new string('x', 700), CostUsd = 0.25m, Status = AgentRunStatus.Succeeded });
             await db.SaveChangesAsync();
         });

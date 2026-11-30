@@ -2,7 +2,7 @@ using AgentForge.Domain;
 
 namespace AgentForge.Api;
 
-/// <param name="RoleEnvironments">Papel ("TechLead" | "Security") → ambiente onde ele roda em vez do ambiente do projeto. Omitido = não muda; vazio = limpa.</param>
+/// <param name="RoleEnvironments">Papel ("Reviewer" | "Security") → ambiente onde ele roda em vez do ambiente do projeto. Omitido = não muda; vazio = limpa.</param>
 /// <param name="PullRequestBaseBranch">Branch de destino dos PRs (ex.: develop). Omitido = não muda; vazio = a branch base do projeto.</param>
 /// <param name="GitHubToken">Token para abrir PRs. Omitido = mantém o guardado; vazio = apaga. Nunca é devolvido.</param>
 public record ProjectGroupInput(string Name, string? Description = null);

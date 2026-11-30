@@ -276,7 +276,7 @@ public sealed class McpTests(PostgresFixture pg) : IAsyncLifetime
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            db.ReviewFindings.Add(new ReviewFinding { WorkItemId = itemId, Role = AgentRole.TechLead, Message = "Renomear X", Resolved = true });
+            db.ReviewFindings.Add(new ReviewFinding { WorkItemId = itemId, Role = AgentRole.Reviewer, Message = "Renomear X", Resolved = true });
             db.AgentRuns.Add(new AgentRun { WorkItemId = itemId, DemandId = demandId, Role = AgentRole.Dev, Prompt = "p", Output = new string('x', 700), CostUsd = 0.25m, Status = AgentRunStatus.Succeeded });
             await db.SaveChangesAsync();
         }

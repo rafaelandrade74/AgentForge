@@ -72,7 +72,7 @@ public class Demand
     public string? PushError { get; set; }
     public string? PullRequestUrl { get; set; }
     public int? PullRequestNumber { get; set; }
-    /// <summary>Papéis ativos nesta demanda (CSV: Dev,TechLead,Security,Qa). Null = todos.</summary>
+    /// <summary>Papéis ativos nesta demanda (CSV: Dev,Reviewer,Security,Qa). Null = todos.</summary>
     public string? Roles { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
@@ -204,8 +204,8 @@ public class StackProfile
 }
 
 /// <summary>
-/// Papel que roda em OUTRO ambiente que o do projeto (ex.: Tech Lead e Security numa máquina leve). Só papéis que trabalham sobre o
-/// diff (Tech Lead e Security) podem ser movidos: Dev e QA precisam do worktree, que mora no ambiente do projeto.
+/// Papel que roda em OUTRO ambiente que o do projeto (ex.: Reviewer e Security numa máquina leve). Só papéis que trabalham sobre o
+/// diff (Reviewer e Security) podem ser movidos: Dev e QA precisam do worktree, que mora no ambiente do projeto.
 /// </summary>
 public class ProjectRoleEnvironment
 {

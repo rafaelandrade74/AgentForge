@@ -15,16 +15,16 @@ public class RepositoryTests(PostgresFixture pg)
             var project = new Project { Name = "P", RepositoryUrl = "u" };
             var demand = new Demand { ProjectId = project.Id, Title = "D" };
             var dep = new WorkItem { DemandId = demand.Id, Title = "dep" };
-            var item = new WorkItem { DemandId = demand.Id, Title = "item", State = WorkItemState.TechLeadReview, Dependencies = [dep] };
+            var item = new WorkItem { DemandId = demand.Id, Title = "item", State = WorkItemState.ReviewerReview, Dependencies = [dep] };
             var run = new AgentRun { WorkItemId = item.Id, Role = AgentRole.Dev, Prompt = "p", CostUsd = 0.123456m, Status = AgentRunStatus.Succeeded };
-            var finding = new ReviewFinding { WorkItemId = item.Id, AgentRunId = run.Id, Role = AgentRole.TechLead, Message = "m", Line = 3 };
+            var finding = new ReviewFinding { WorkItemId = item.Id, AgentRunId = run.Id, Role = AgentRole.Reviewer, Message = "m", Line = 3 };
             db.AddRange(project, demand, dep, item, run, finding);
             await db.SaveChangesAsync();
         }
 
         await using var read = await Db.CreateAsync(cs);
         var loaded = await read.WorkItems.Include(w => w.Dependencies).SingleAsync(w => w.Title == "item");
-        Assert.Equal(WorkItemState.TechLeadReview, loaded.State);
+        Assert.Equal(WorkItemState.ReviewerReview, loaded.State);
         Assert.Single(loaded.Dependencies);
         Assert.Equal(0.123456m, (await read.AgentRuns.SingleAsync()).CostUsd);
         Assert.Equal(3, (await read.ReviewFindings.SingleAsync()).Line);

@@ -226,7 +226,7 @@ export class TaskPage {
   readonly usd = formatUsd;
   readonly totalCost = computed(() => this.runs().reduce((sum, r) => sum + r.costUsd, 0));
   readonly terminal = computed(() => { const s = this.item()?.state; return !s || isTerminal(s); });
-  private static readonly SKIPPABLE: Set<string> = new Set(['InDevelopment', 'TechLeadReview', 'SecurityReview', 'Qa']);
+  private static readonly SKIPPABLE: Set<string> = new Set(['InDevelopment', 'ReviewerReview', 'SecurityReview', 'Qa']);
   readonly skippable = computed(() => { const s = this.item()?.state; return !!s && TaskPage.SKIPPABLE.has(s); });
   readonly stats = computed(() => (this.diffLines().length ? diffStats(this.diffLines()) : null));
   readonly shownDiff = computed(() => this.diffLines().slice(0, MAX_DIFF_LINES));

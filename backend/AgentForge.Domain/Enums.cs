@@ -1,7 +1,7 @@
 namespace AgentForge.Domain;
 
 /// <summary>Human só aparece em ReviewFinding (comentário de uma rejeição); não é um agente.</summary>
-public enum AgentRole { ScrumMaster, Dev, TechLead, Security, Qa, Human }
+public enum AgentRole { Orchestrator, Dev, Reviewer, Security, Qa, Human }
 
 public enum DemandStatus { New, Refining, InProgress, Done, Cancelled, Failed }
 
@@ -11,7 +11,7 @@ public enum WorkItemState
     Backlog,
     Todo,
     InDevelopment,
-    TechLeadReview,
+    ReviewerReview,
     SecurityReview,
     Qa,
     AwaitingApproval,

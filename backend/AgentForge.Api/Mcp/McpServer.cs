@@ -23,8 +23,8 @@ public sealed class McpServer(McpToolRegistry tools, ILogger<McpServer> logger)
     };
 
     private const string Instructions =
-        "AgentForge orquestra agentes de IA (Scrum Master, Dev, Tech Lead, Security, QA) que desenvolvem tarefas em branches " +
-        "isoladas. Fluxo: create_project → create_demand (start=true) → o Scrum Master propõe um plano → approve_plan → as tarefas " +
+        "AgentForge orquestra agentes de IA (Orquestrador, Dev, Reviewer, Security, QA) que desenvolvem tarefas em branches " +
+        "isoladas. Fluxo: create_project → create_demand (start=true) → o Orquestrador propõe um plano → approve_plan → as tarefas " +
         "andam sozinhas até 'AwaitingApproval' → revise com get_task e get_task_diff → approve_task ou reject_task (com comentário). " +
         "Tarefas 'Blocked' esperam retry_task ou cancel_task. Use list_pending_actions para ver o que depende de você. " +
         "Nenhuma ferramenta faz push ou merge: o trabalho fica no branch agentforge/task-<id>.";

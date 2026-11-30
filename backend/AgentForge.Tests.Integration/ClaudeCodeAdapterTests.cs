@@ -105,7 +105,7 @@ public class ClaudeCodeAdapterTests
             new AgentForge.Execution.LocalProcessLauncher(), NullLogger<CliAgentRunner>.Instance);
 
         var result = await runner.RunAsync(
-            new AgentRequest(AgentRole.ScrumMaster, "Responda somente com um bloco ```json contendo {\"ok\":true}.",
+            new AgentRequest(AgentRole.Orchestrator, "Responda somente com um bloco ```json contendo {\"ok\":true}.",
                 Path.GetTempPath(), AllowedTools: "Read", Model: "sonnet", MaxTurns: 2, Timeout: TimeSpan.FromMinutes(3)),
             CancellationToken.None);
 

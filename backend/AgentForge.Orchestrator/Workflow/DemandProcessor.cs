@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AgentForge.Orchestrator.Workflow;
 
-/// <summary>Refinamento: o Scrum Master lê o repositório e quebra a demanda em WorkItems (em Backlog).</summary>
+/// <summary>Refinamento: o Orquestrador lê o repositório e quebra a demanda em WorkItems (em Backlog).</summary>
 public class DemandProcessor(
     AppDbContext db,
     IWorkspaceManager workspaces,
@@ -36,8 +36,8 @@ public class DemandProcessor(
         }
 
         var repo = await workspaces.EnsureRepositoryAsync(project, ct);
-        var prompt = isGroup ? PromptBuilder.ScrumMasterGroup(demand, groupProjects) : PromptBuilder.ScrumMaster(demand, project);
-        var result = await executor.RunAsync(AgentRole.ScrumMaster, prompt, repo,
+        var prompt = isGroup ? PromptBuilder.OrchestratorGroup(demand, groupProjects) : PromptBuilder.Orchestrator(demand, project);
+        var result = await executor.RunAsync(AgentRole.Orchestrator, prompt, repo,
             project.Id, demand.Id, null, json => Task.FromResult(OutputParsers.ParsePlan(json, isGroup ? groupProjects : null)), ct);
 
         if (result.Outcome == ExecOutcome.Cancelled) return;

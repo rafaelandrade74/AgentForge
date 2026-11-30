@@ -71,7 +71,7 @@ public class ScriptedAdapter : ICliAgentAdapter
         if (Queued.TryGetValue(request.Role, out var q)) q.TryDequeue(out json);
         json ??= Defaults.TryGetValue(request.Role, out var d) ? d : request.Role switch
         {
-            AgentRole.ScrumMaster => PlanJson,
+            AgentRole.Orchestrator => PlanJson,
             AgentRole.Qa => QaPassed,
             _ => Approved,
         };

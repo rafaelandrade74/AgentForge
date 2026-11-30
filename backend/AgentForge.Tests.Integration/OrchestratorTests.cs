@@ -55,7 +55,7 @@ public sealed class OrchestratorTests(PostgresFixture pg) : IAsyncLifetime
         Assert.All(items, i => { Assert.Equal(WorkItemState.Done, i.State); Assert.StartsWith("agentforge/task-", i.BranchName); });
 
         var runs = await h.WithDb(db => db.AgentRuns.AsNoTracking().ToListAsync());
-        Assert.Equal(new[] { AgentRole.ScrumMaster, AgentRole.Dev, AgentRole.TechLead, AgentRole.Security, AgentRole.Qa },
+        Assert.Equal(new[] { AgentRole.Orchestrator, AgentRole.Dev, AgentRole.Reviewer, AgentRole.Security, AgentRole.Qa },
             runs.Select(r => r.Role).Distinct().OrderBy(r => r).ToArray());
         Assert.All(runs, r => Assert.Equal(AgentRunStatus.Succeeded, r.Status));
 
@@ -78,7 +78,7 @@ public sealed class OrchestratorTests(PostgresFixture pg) : IAsyncLifetime
     public async Task Rework_sends_open_findings_to_the_dev_and_resolves_them()
     {
         var h = await StartAsync();
-        h.Adapter.Enqueue(AgentRole.TechLead,
+        h.Adapter.Enqueue(AgentRole.Reviewer,
             """{"verdict":"changes_requested","findings":[{"file":"a.cs","line":7,"severity":"high","message":"Renomear o metodo Xyz"}]}""");
         var (_, demand) = await h.CreateDemandAsync(_origin, autoMode: true);
         await h.WithActions(a => a.StartDemandAsync(demand.Id));
@@ -93,7 +93,7 @@ public sealed class OrchestratorTests(PostgresFixture pg) : IAsyncLifetime
         Assert.Contains("Renomear o metodo Xyz", devPrompts[1]);
         var finding = await h.WithDb(db => db.ReviewFindings.AsNoTracking().SingleAsync());
         Assert.True(finding.Resolved);
-        Assert.Equal((AgentRole.TechLead, FindingSeverity.High, "a.cs", 7), (finding.Role, finding.Severity, finding.File, finding.Line));
+        Assert.Equal((AgentRole.Reviewer, FindingSeverity.High, "a.cs", 7), (finding.Role, finding.Severity, finding.File, finding.Line));
     }
 
     [PosixFact]
@@ -101,7 +101,7 @@ public sealed class OrchestratorTests(PostgresFixture pg) : IAsyncLifetime
     {
         var h = await StartAsync();
         var bad = """{"verdict":"changes_requested","findings":[{"message":"ainda errado"}]}""";
-        h.Adapter.Defaults[AgentRole.TechLead] = bad;
+        h.Adapter.Defaults[AgentRole.Reviewer] = bad;
         var (_, demand) = await h.CreateDemandAsync(_origin, autoMode: true);
         await h.WithActions(a => a.StartDemandAsync(demand.Id));
 
@@ -112,8 +112,8 @@ public sealed class OrchestratorTests(PostgresFixture pg) : IAsyncLifetime
         Assert.Contains("3 vezes", blocked.BlockedReason);
         Assert.Equal(3, h.Adapter.Count(AgentRole.Dev));
 
-        // decisão humana: retomar. Agora o Tech Lead aprova.
-        h.Adapter.Defaults[AgentRole.TechLead] = ScriptedAdapter.Approved;
+        // decisão humana: retomar. Agora o Reviewer aprova.
+        h.Adapter.Defaults[AgentRole.Reviewer] = ScriptedAdapter.Approved;
         Assert.Equal(ActionOutcome.Ok, await h.WithActions(a => a.RetryAsync(blocked.Id)));
         Assert.True(await h.UntilItems(demand.Id, i => i[0].State == WorkItemState.Done));
         Assert.Equal(0, (await Item(h, demand.Id)).ReworkCount);
@@ -209,7 +209,7 @@ public sealed class OrchestratorTests(PostgresFixture pg) : IAsyncLifetime
 
         Assert.True(await OrchestratorHarness.UntilAsync(() => h.WithDb(async db =>
             (await db.Demands.AsNoTracking().SingleAsync(d => d.Id == demand.Id)).Status == DemandStatus.Failed)));
-        Assert.Equal(2, h.Adapter.Count(AgentRole.ScrumMaster));
+        Assert.Equal(2, h.Adapter.Count(AgentRole.Orchestrator));
 
         h.Adapter.PlanJson = """{"tasks":[{"key":"a","title":"Tarefa A","dependsOn":[]}]}""";
         Assert.Equal(ActionOutcome.Ok, await h.WithActions(a => a.StartDemandAsync(demand.Id)));
@@ -248,7 +248,7 @@ public sealed class OrchestratorTests(PostgresFixture pg) : IAsyncLifetime
         Assert.True(await second.UntilItems(demandId, i => i.Count == 1 && i[0].State == WorkItemState.Done));
         Assert.True(await second.WithDb(db => db.AgentRuns.AnyAsync(r => r.Output == "Interrompida por reinício da API.")));
         Assert.False(await second.WithDb(db => db.AgentRuns.AnyAsync(r => r.Status == AgentRunStatus.Running)));
-        Assert.Equal(0, second.Adapter.Count(AgentRole.ScrumMaster));   // não refez o refinamento
+        Assert.Equal(0, second.Adapter.Count(AgentRole.Orchestrator));   // não refez o refinamento
     }
 
     [PosixFact]
@@ -283,7 +283,7 @@ public sealed class OrchestratorTests(PostgresFixture pg) : IAsyncLifetime
         await h.WithActions(a => a.StartDemandAsync(demand.Id));
 
         Assert.True(await h.UntilItems(demand.Id, i => i.Count == 1 && i[0].State == WorkItemState.Done));
-        Assert.Equal(1, h.Adapter.Count(AgentRole.TechLead));
+        Assert.Equal(1, h.Adapter.Count(AgentRole.Reviewer));
         Assert.Equal(1, h.Adapter.Count(AgentRole.Security));
     }
 
@@ -291,7 +291,7 @@ public sealed class OrchestratorTests(PostgresFixture pg) : IAsyncLifetime
     public async Task Security_findings_in_parallel_mode_are_combined_for_the_dev()
     {
         var h = await StartAsync(concurrency: 2);
-        h.Adapter.Enqueue(AgentRole.TechLead, """{"verdict":"changes_requested","findings":[{"message":"ajuste de estilo"}]}""");
+        h.Adapter.Enqueue(AgentRole.Reviewer, """{"verdict":"changes_requested","findings":[{"message":"ajuste de estilo"}]}""");
         h.Adapter.Enqueue(AgentRole.Security, """{"verdict":"changes_requested","findings":[{"severity":"critical","message":"SQL injection no filtro"}]}""");
         var (_, demand) = await h.CreateDemandAsync(_origin, autoMode: true);
         await h.WithActions(a => a.StartDemandAsync(demand.Id));
@@ -324,8 +324,8 @@ public sealed class OrchestratorTests(PostgresFixture pg) : IAsyncLifetime
         Assert.Equal((await GitCli.RunAsync(repo, ["rev-parse", "origin/main"], default)).Trim(), a.BaseCommit);
         Assert.NotEqual(a.BaseCommit, b.BaseCommit);
 
-        // o Tech Lead de B recebe só o diff de B (o de A não entra), e o Dev de B foi avisado de que o código já está lá
-        var tlPrompts = h.Adapter.Requests.Where(r => r.Role == AgentRole.TechLead).Select(r => r.Prompt).ToList();
+        // o Reviewer de B recebe só o diff de B (o de A não entra), e o Dev de B foi avisado de que o código já está lá
+        var tlPrompts = h.Adapter.Requests.Where(r => r.Role == AgentRole.Reviewer).Select(r => r.Prompt).ToList();
         var forB = tlPrompts.Single(p => p.Contains("Tarefa B"));
         Assert.Contains("dev-TarefaB-", forB);
         Assert.DoesNotContain("dev-TarefaA-", forB);

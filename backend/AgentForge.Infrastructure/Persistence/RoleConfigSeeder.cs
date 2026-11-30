@@ -8,9 +8,9 @@ public static class RoleConfigSeeder
 {
     private static readonly (AgentRole Role, string File, string Tools, string ReasoningEffort)[] Defaults =
     [
-        (AgentRole.ScrumMaster, "scrum-master", "Read,Glob,Grep", "high"),
+        (AgentRole.Orchestrator, "orchestrator", "Read,Glob,Grep", "high"),
         (AgentRole.Dev, "dev", "Read,Write,Edit,Bash", "low"),
-        (AgentRole.TechLead, "tech-lead", "Read,Glob,Grep,Bash", "medium"),
+        (AgentRole.Reviewer, "reviewer", "Read,Glob,Grep,Bash", "medium"),
         (AgentRole.Security, "security", "Read,Grep,Bash", "high"),
         (AgentRole.Qa, "qa", "Read,Write,Bash", "low"),
     ];

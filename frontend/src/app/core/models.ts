@@ -1,8 +1,8 @@
 export type WorkItemState =
-  | 'Backlog' | 'Todo' | 'InDevelopment' | 'TechLeadReview' | 'SecurityReview'
+  | 'Backlog' | 'Todo' | 'InDevelopment' | 'ReviewerReview' | 'SecurityReview'
   | 'Qa' | 'AwaitingApproval' | 'Done' | 'Blocked' | 'Cancelled';
 export type DemandStatus = 'New' | 'Refining' | 'InProgress' | 'Done' | 'Cancelled' | 'Failed';
-export type AgentRole = 'ScrumMaster' | 'Dev' | 'TechLead' | 'Security' | 'Qa' | 'Human';
+export type AgentRole = 'Orchestrator' | 'Dev' | 'Reviewer' | 'Security' | 'Qa' | 'Human';
 export type RunStatus = 'Pending' | 'Running' | 'Succeeded' | 'Failed' | 'Cancelled';
 export type Severity = 'Info' | 'Low' | 'Medium' | 'High' | 'Critical';
 
@@ -30,7 +30,7 @@ export interface Project {
   environmentId?: string | null;
   /** Perfil de stack: os agentes do projeto rodam num container dele (só em ambiente com host agent com Docker). */
   stackProfileId?: string | null;
-  /** Papel (TechLead | Security) → ambiente onde ele roda no lugar do ambiente do projeto (revisa só pelo diff). */
+  /** Papel (Reviewer | Security) → ambiente onde ele roda no lugar do ambiente do projeto (revisa só pelo diff). */
   roleEnvironments?: Record<string, string | null> | null;
   /** Branch de destino dos pull requests das tarefas concluídas (ex.: develop); vazio = a branch base. */
   pullRequestBaseBranch?: string;
@@ -51,7 +51,7 @@ export interface Demand {
   title: string;
   description: string;
   status: DemandStatus;
-  /** Papéis ativos (CSV: Dev,TechLead,Security,Qa). Null = todos. */
+  /** Papéis ativos (CSV: Dev,Reviewer,Security,Qa). Null = todos. */
   roles?: string | null;
   branchName?: string | null;
   pushedAt?: string | null;

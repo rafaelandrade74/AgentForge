@@ -6,7 +6,7 @@ export const STATE_LABEL: Record<WorkItemState, string> = {
   Backlog: 'Backlog',
   Todo: 'A fazer',
   InDevelopment: 'Desenvolvimento',
-  TechLeadReview: 'Revisão Tech Lead',
+  ReviewerReview: 'Revisão Reviewer',
   SecurityReview: 'Revisão Security',
   Qa: 'QA',
   AwaitingApproval: 'Aguardando aprovação',
@@ -19,7 +19,7 @@ export const STATE_TONE: Record<WorkItemState, Tone> = {
   Backlog: 'idle',
   Todo: 'idle',
   InDevelopment: 'info',
-  TechLeadReview: 'info',
+  ReviewerReview: 'info',
   SecurityReview: 'info',
   Qa: 'info',
   AwaitingApproval: 'warn',
@@ -47,9 +47,9 @@ export const DEMAND_TONE: Record<DemandStatus, Tone> = {
 };
 
 export const ROLE_LABEL: Record<AgentRole, string> = {
-  ScrumMaster: 'Scrum Master',
+  Orchestrator: 'Orquestrador',
   Dev: 'Dev',
-  TechLead: 'Tech Lead',
+  Reviewer: 'Reviewer',
   Security: 'Security',
   Qa: 'QA',
   Human: 'Revisão humana',
@@ -83,7 +83,7 @@ export const isTerminal = (s: WorkItemState) => s === 'Done' || s === 'Cancelled
 
 /** Colunas do quadro, na ordem do fluxo. Canceladas ficam fora do quadro. */
 export const BOARD_STATES: WorkItemState[] = [
-  'Backlog', 'Todo', 'InDevelopment', 'TechLeadReview', 'SecurityReview', 'Qa', 'AwaitingApproval', 'Blocked', 'Done',
+  'Backlog', 'Todo', 'InDevelopment', 'ReviewerReview', 'SecurityReview', 'Qa', 'AwaitingApproval', 'Blocked', 'Done',
 ];
 
 export function groupByState<T extends { state: WorkItemState }>(items: T[]): Record<WorkItemState, T[]> {

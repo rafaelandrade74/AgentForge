@@ -48,7 +48,7 @@ import { MarkdownComponent } from '../shared/markdown.component';
           <div class="desc"><app-markdown [source]="d.description" /></div>
         }
         @if (d.status === 'Failed') {
-          <p class="bad-text">O Scrum Master não conseguiu produzir um plano válido. Veja a saída nas execuções abaixo e reexecute.</p>
+          <p class="bad-text">O Orquestrador não conseguiu produzir um plano válido. Veja a saída nas execuções abaixo e reexecute.</p>
         }
 
         <h2>Plano ({{ items().length }} tarefas)</h2>
@@ -137,8 +137,8 @@ import { MarkdownComponent } from '../shared/markdown.component';
           </div>
         }
 
-        <h2>Scrum Master — ao vivo</h2>
-        <app-live-log [lines]="live()" empty="Aguardando atividade do Scrum Master." />
+        <h2>Orquestrador — ao vivo</h2>
+        <app-live-log [lines]="live()" empty="Aguardando atividade do Orquestrador." />
 
         <h2>Execuções do refinamento <span class="muted small">· {{ usd(cost()) }}</span></h2>
         <app-run-timeline [runs]="runs()" />
@@ -155,7 +155,7 @@ import { MarkdownComponent } from '../shared/markdown.component';
     .item:hover { background: var(--bg-hover); border-color: var(--border-active); }
     :host ::ng-deep .item[data-state="Backlog"] { border-left-color: var(--text-2); }
     :host ::ng-deep .item[data-state="InDevelopment"],
-    :host ::ng-deep .item[data-state="TechLeadReview"],
+    :host ::ng-deep .item[data-state="ReviewerReview"],
     :host ::ng-deep .item[data-state="SecurityReview"],
     :host ::ng-deep .item[data-state="Qa"] { border-left-color: var(--info); }
     :host ::ng-deep .item[data-state="AwaitingApproval"] { border-left-color: var(--warning); }

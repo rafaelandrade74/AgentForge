@@ -23,7 +23,7 @@ public record AgentRequest(
     Guid? EnvironmentId = null,
     /// <summary>
     /// Rodar em <see cref="EnvironmentId"/> (null = padrão do servidor) MESMO havendo projeto: papel movido para outro ambiente
-    /// (Tech Lead/Security numa máquina leve). Sem o worktree do projeto: o diretório de trabalho é o temporário da máquina e
+    /// (Reviewer/Security numa máquina leve). Sem o worktree do projeto: o diretório de trabalho é o temporário da máquina e
     /// não há container de perfil.
     /// </summary>
     bool EnvironmentOverride = false,

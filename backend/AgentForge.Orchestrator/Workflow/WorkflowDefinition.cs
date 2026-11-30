@@ -8,7 +8,7 @@ public enum WorkflowEvent
     HumanRejected,
     Started,            // dependências em Done
     DevDone,
-    TechLeadApproved,   // revisões em sequência
+    ReviewerApproved,   // revisões em sequência
     SecurityApproved,
     ReviewsApproved,    // revisões em paralelo: as duas aprovaram
     ChangesRequested,
@@ -40,14 +40,14 @@ public static class WorkflowDefinition
             [(WorkItemState.Todo, WorkflowEvent.Started)] = WorkItemState.InDevelopment,
             [(WorkItemState.Todo, WorkflowEvent.AgentFailed)] = WorkItemState.Blocked,
 
-            [(WorkItemState.InDevelopment, WorkflowEvent.DevDone)] = WorkItemState.TechLeadReview,
+            [(WorkItemState.InDevelopment, WorkflowEvent.DevDone)] = WorkItemState.ReviewerReview,
             [(WorkItemState.InDevelopment, WorkflowEvent.AgentFailed)] = WorkItemState.Blocked,
 
-            [(WorkItemState.TechLeadReview, WorkflowEvent.TechLeadApproved)] = WorkItemState.SecurityReview,
-            [(WorkItemState.TechLeadReview, WorkflowEvent.ReviewsApproved)] = WorkItemState.Qa,
-            [(WorkItemState.TechLeadReview, WorkflowEvent.ChangesRequested)] = WorkItemState.InDevelopment,
-            [(WorkItemState.TechLeadReview, WorkflowEvent.ReworkLimitReached)] = WorkItemState.Blocked,
-            [(WorkItemState.TechLeadReview, WorkflowEvent.AgentFailed)] = WorkItemState.Blocked,
+            [(WorkItemState.ReviewerReview, WorkflowEvent.ReviewerApproved)] = WorkItemState.SecurityReview,
+            [(WorkItemState.ReviewerReview, WorkflowEvent.ReviewsApproved)] = WorkItemState.Qa,
+            [(WorkItemState.ReviewerReview, WorkflowEvent.ChangesRequested)] = WorkItemState.InDevelopment,
+            [(WorkItemState.ReviewerReview, WorkflowEvent.ReworkLimitReached)] = WorkItemState.Blocked,
+            [(WorkItemState.ReviewerReview, WorkflowEvent.AgentFailed)] = WorkItemState.Blocked,
 
             [(WorkItemState.SecurityReview, WorkflowEvent.SecurityApproved)] = WorkItemState.Qa,
             [(WorkItemState.SecurityReview, WorkflowEvent.ChangesRequested)] = WorkItemState.InDevelopment,
@@ -64,8 +64,8 @@ public static class WorkflowDefinition
 
             [(WorkItemState.Blocked, WorkflowEvent.Retry)] = WorkItemState.InDevelopment, // fallback; o destino real vem de RetryTarget
 
-            [(WorkItemState.InDevelopment, WorkflowEvent.Skip)] = WorkItemState.TechLeadReview,
-            [(WorkItemState.TechLeadReview, WorkflowEvent.Skip)] = WorkItemState.SecurityReview,
+            [(WorkItemState.InDevelopment, WorkflowEvent.Skip)] = WorkItemState.ReviewerReview,
+            [(WorkItemState.ReviewerReview, WorkflowEvent.Skip)] = WorkItemState.SecurityReview,
             [(WorkItemState.SecurityReview, WorkflowEvent.Skip)] = WorkItemState.Qa,
             [(WorkItemState.Qa, WorkflowEvent.Skip)] = WorkItemState.AwaitingApproval,
         };
@@ -85,7 +85,7 @@ public static class WorkflowDefinition
     /// ou cai no fallback InDevelopment.
     /// </summary>
     public static WorkItemState RetryTarget(WorkItemState? blockedFromState) =>
-        blockedFromState is WorkItemState.InDevelopment or WorkItemState.TechLeadReview
+        blockedFromState is WorkItemState.InDevelopment or WorkItemState.ReviewerReview
             or WorkItemState.SecurityReview or WorkItemState.Qa or WorkItemState.Todo
             ? blockedFromState.Value
             : WorkItemState.InDevelopment;
@@ -93,7 +93,7 @@ public static class WorkflowDefinition
     /// <summary>Estados que o orquestrador precisa retomar depois de um restart.</summary>
     public static readonly WorkItemState[] Resumable =
     [
-        WorkItemState.Backlog, WorkItemState.Todo, WorkItemState.InDevelopment, WorkItemState.TechLeadReview,
+        WorkItemState.Backlog, WorkItemState.Todo, WorkItemState.InDevelopment, WorkItemState.ReviewerReview,
         WorkItemState.SecurityReview, WorkItemState.Qa, WorkItemState.AwaitingApproval,
     ];
 }

@@ -5,7 +5,7 @@ public class OrchestratorOptions
 {
     public const string Section = "Orchestrator";
 
-    /// <summary>Quantas tarefas (e demandas em refinamento) andam ao mesmo tempo. Com mais de 1, Tech Lead e Security revisam em paralelo.</summary>
+    /// <summary>Quantas tarefas (e demandas em refinamento) andam ao mesmo tempo. Com mais de 1, Reviewer e Security revisam em paralelo.</summary>
     public int MaxConcurrency { get; set; } = 1;
 
     /// <summary>Máquina fora do ar: espera antes da 1ª nova tentativa (dobra a cada falha até <see cref="EnvironmentRetryMaxSeconds"/>).</summary>

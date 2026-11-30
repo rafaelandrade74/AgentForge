@@ -7,7 +7,7 @@ namespace AgentForge.Orchestrator.Workflow;
 /// <summary>Ações de uma pessoa sobre o fluxo, usadas pelos endpoints da API.</summary>
 public class WorkflowActions(AppDbContext db, WorkItemProcessor processor, IWorkQueue queue, IWorkflowEventPublisher events)
 {
-    /// <summary>Inicia (ou reinicia, se falhou) o refinamento da demanda pelo Scrum Master.</summary>
+    /// <summary>Inicia (ou reinicia, se falhou) o refinamento da demanda pelo Orquestrador.</summary>
     public async Task<ActionOutcome> StartDemandAsync(Guid demandId)
     {
         var demand = await db.Demands.FirstOrDefaultAsync(d => d.Id == demandId);

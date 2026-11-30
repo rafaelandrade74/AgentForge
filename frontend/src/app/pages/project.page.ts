@@ -129,7 +129,7 @@ import { BadgeComponent } from '../shared/shared';
     .col { flex: 0 0 15.5rem; background: var(--bg-1); border: 1px solid var(--border); border-radius: var(--radius); padding: .5rem; min-height: 6rem; border-top: 3px solid var(--border); }
     .col[aria-label="Backlog"] { border-top-color: var(--text-2); }
     .col[aria-label="Em desenvolvimento"], .col[aria-label="InDevelopment"] { border-top-color: var(--info); }
-    .col[aria-label="Revisão Tech Lead"], .col[aria-label="Revisão Security"], .col[aria-label="QA"] { border-top-color: var(--warning); }
+    .col[aria-label="Revisão Reviewer"], .col[aria-label="Revisão Security"], .col[aria-label="QA"] { border-top-color: var(--warning); }
     .col[aria-label="Aguardando aprovação"] { border-top-color: var(--warning); }
     .col[aria-label="Done"], .col[aria-label="Concluída"] { border-top-color: var(--success); }
     .col[aria-label="Blocked"], .col[aria-label="Bloqueada"] { border-top-color: var(--danger); }

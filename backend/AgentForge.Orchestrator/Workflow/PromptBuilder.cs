@@ -43,7 +43,7 @@ public static class PromptBuilder
         - Declare em "dependsOn" TODA tarefa cujo trabalho usa, testa ou documenta o código de outra.
         """;
 
-    public static string ScrumMaster(Demand demand, Project project) => $"""
+    public static string Orchestrator(Demand demand, Project project) => $"""
         Demanda: {demand.Title}
 
         {demand.Description}
@@ -54,7 +54,7 @@ public static class PromptBuilder
         {PlanFormat}
         """;
 
-    public static string ScrumMasterGroup(Demand demand, List<Project> projects) => $"""
+    public static string OrchestratorGroup(Demand demand, List<Project> projects) => $"""
         Demanda: {demand.Title}
 
         {demand.Description}
@@ -96,7 +96,7 @@ public static class PromptBuilder
 
     private static string RepoNote(bool repoAvailable) => repoAvailable ? "" : NoRepoNote;
 
-    public static string TechLead(WorkItem item, Project project, string diff, bool repoAvailable = true) => $"""
+    public static string Reviewer(WorkItem item, Project project, string diff, bool repoAvailable = true) => $"""
         Revise a tarefa abaixo quanto a qualidade, arquitetura, legibilidade e cobertura de testes. Não altere arquivos.
         {RepoNote(repoAvailable)}
 
@@ -135,7 +135,7 @@ public static class PromptBuilder
         - "newDescription" e "newAcceptanceCriteria" são obrigatórios quando action é "remove_dependency" (o texto completo atualizado).
         """;
 
-    public static string ScrumMasterReassess(WorkItem cancelled, List<WorkItem> dependents, Project project)
+    public static string OrchestratorReassess(WorkItem cancelled, List<WorkItem> dependents, Project project)
     {
         var sb = new StringBuilder();
         sb.AppendLine($"A tarefa abaixo foi CANCELADA:");

@@ -143,10 +143,10 @@ public sealed class McpToolRegistry
             });
 
         Add("create_demand", "Criar demanda",
-            "Cria uma demanda em linguagem natural. Com start=true já inicia o refinamento: o Scrum Master lê o repositório e propõe as tarefas (gasta créditos do agente).",
+            "Cria uma demanda em linguagem natural. Com start=true já inicia o refinamento: o Orquestrador lê o repositório e propõe as tarefas (gasta créditos do agente).",
             Schema(Id("projectId", "UUID do projeto", req: true), Text("title", "Título curto", req: true),
                 Text("description", "O que precisa ser feito, com critérios claros"), Bool("start", "Iniciar o refinamento agora (padrão false)"),
-                Text("roles", "Papéis ativos (CSV: Dev,TechLead,Security,Qa). Vazio = todos.")),
+                Text("roles", "Papéis ativos (CSV: Dev,Reviewer,Security,Qa). Vazio = todos.")),
             readOnly: false, destructive: false,
             async c =>
             {
@@ -162,7 +162,7 @@ public sealed class McpToolRegistry
                 return new { demand = CrudEndpoints.ToDto(saved), nextStep = c.Bool("start") ? "Aguarde o plano (get_demand) e aprove com approve_plan." : "Inicie com start_demand." };
             });
 
-        Add("start_demand", "Iniciar refinamento", "Inicia (ou reinicia, se falhou) o refinamento da demanda pelo Scrum Master. Gasta créditos do agente.",
+        Add("start_demand", "Iniciar refinamento", "Inicia (ou reinicia, se falhou) o refinamento da demanda pelo Orquestrador. Gasta créditos do agente.",
             Schema(Id("demandId", "UUID da demanda", req: true)), readOnly: false, destructive: false,
             async c => Outcome(await c.Get<WorkflowActions>().StartDemandAsync(c.Id("demandId")), "Demanda", "Refinamento iniciado."));
 
@@ -200,7 +200,7 @@ public sealed class McpToolRegistry
 
         Add("list_tasks", "Listar tarefas", "Lista tarefas por projeto ou demanda, opcionalmente filtrando por estado.",
             Schema(Id("projectId", "UUID do projeto"), Id("demandId", "UUID da demanda"),
-                Text("state", "Backlog, Todo, InDevelopment, TechLeadReview, SecurityReview, Qa, AwaitingApproval, Done, Blocked ou Cancelled")),
+                Text("state", "Backlog, Todo, InDevelopment, ReviewerReview, SecurityReview, Qa, AwaitingApproval, Done, Blocked ou Cancelled")),
             readOnly: true,
             async c =>
             {
@@ -277,7 +277,7 @@ public sealed class McpToolRegistry
             Schema(Id("taskId", "UUID da tarefa", req: true)), readOnly: false, destructive: false,
             async c => Outcome(await c.Get<WorkflowActions>().RetryAsync(c.Id("taskId")), "Tarefa", "Devolvida ao Dev."));
 
-        Add("skip_task", "Pular etapa da tarefa", "Avança a tarefa para o próximo estágio, pulando o agente atual (InDevelopment→TechLead, TechLead→Security, Security→QA, QA→Aprovação).",
+        Add("skip_task", "Pular etapa da tarefa", "Avança a tarefa para o próximo estágio, pulando o agente atual (InDevelopment→Reviewer, Reviewer→Security, Security→QA, QA→Aprovação).",
             Schema(Id("taskId", "UUID da tarefa", req: true)), readOnly: false, destructive: false,
             async c => Outcome(await c.Get<WorkflowActions>().SkipAsync(c.Id("taskId")), "Tarefa", "Avançada para o próximo estágio."));
 
@@ -309,7 +309,7 @@ public sealed class McpToolRegistry
             async c => Outcome(await c.Get<WorkflowActions>().CancelAsync(c.Id("taskId")), "Tarefa", "Cancelada."));
 
         Add("open_pull_request", "Abrir pull request",
-            "Para uma tarefa JÁ CONCLUÍDA (Done: passou por Dev, Tech Lead, Security, QA e foi aprovada): publica o branch agentforge/task-<id> no GitHub e abre o pull request " +
+            "Para uma tarefa JÁ CONCLUÍDA (Done: passou por Dev, Reviewer, Security, QA e foi aprovada): publica o branch agentforge/task-<id> no GitHub e abre o pull request " +
             "para a branch de destino do projeto (ou a informada). Usa o token do GitHub cadastrado no projeto. Ação externa: aparece no GitHub; só faz push do branch da tarefa, nunca da base.",
             Schema(Id("taskId", "UUID da tarefa concluída", req: true),
                 Text("baseBranch", "Branch de destino deste PR (padrão: a do projeto, ex.: develop; senão a base)")),
@@ -329,7 +329,7 @@ public sealed class McpToolRegistry
             });
 
         Add("open_demand_pull_request", "Abrir pull request da demanda",
-            "Para uma demanda JÁ CONCLUÍDA (Done: todas as tarefas passaram por Dev, Tech Lead, Security, QA e foram aprovadas): publica o branch agentforge/demand-<id> no GitHub e abre o pull request " +
+            "Para uma demanda JÁ CONCLUÍDA (Done: todas as tarefas passaram por Dev, Reviewer, Security, QA e foram aprovadas): publica o branch agentforge/demand-<id> no GitHub e abre o pull request " +
             "para a branch de destino do projeto (ou a informada). Usa o token do GitHub cadastrado no projeto.",
             Schema(Id("demandId", "UUID da demanda concluída", req: true),
                 Text("baseBranch", "Branch de destino deste PR (padrão: a do projeto, ex.: develop; senão a base)")),

@@ -78,13 +78,13 @@ public sealed class EnvironmentRolesApiTests(PostgresFixture pg) : IAsyncLifetim
     {
         var light = await Environment("leve");
 
-        foreach (var role in new[] { "Dev", "Qa", "ScrumMaster", "Human", "Inexistente" })
+        foreach (var role in new[] { "Dev", "Qa", "Orchestrator", "Human", "Inexistente" })
         {
             var refused = await PostProject(new { name = "P" + role, repositoryUrl = "https://h/r.git", roleEnvironments = new Dictionary<string, Guid?> { [role] = light } });
             Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-            Assert.Contains("TechLead e Security", await refused.Content.ReadAsStringAsync());
+            Assert.Contains("Reviewer e Security", await refused.Content.ReadAsStringAsync());
         }
-        var ghost = await PostProject(new { name = "Pghost", repositoryUrl = "https://h/r.git", roleEnvironments = new Dictionary<string, Guid?> { ["TechLead"] = Guid.NewGuid() } });
+        var ghost = await PostProject(new { name = "Pghost", repositoryUrl = "https://h/r.git", roleEnvironments = new Dictionary<string, Guid?> { ["Reviewer"] = Guid.NewGuid() } });
         Assert.Equal(HttpStatusCode.BadRequest, ghost.StatusCode);
     }
 
@@ -92,11 +92,11 @@ public sealed class EnvironmentRolesApiTests(PostgresFixture pg) : IAsyncLifetim
     public async Task Role_environments_are_saved_returned_kept_when_omitted_and_cleared_when_empty()
     {
         var light = await Environment("leve");
-        var created = await PostProject(new { name = "P", repositoryUrl = "https://h/r.git", roleEnvironments = new Dictionary<string, Guid?> { ["TechLead"] = light, ["Security"] = light } });
+        var created = await PostProject(new { name = "P", repositoryUrl = "https://h/r.git", roleEnvironments = new Dictionary<string, Guid?> { ["Reviewer"] = light, ["Security"] = light } });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var project = await created.Content.ReadFromJsonAsync<JsonElement>();
         var id = project.GetProperty("id").GetGuid();
-        Assert.Equal(light, project.GetProperty("roleEnvironments").GetProperty("TechLead").GetGuid());
+        Assert.Equal(light, project.GetProperty("roleEnvironments").GetProperty("Reviewer").GetGuid());
         Assert.Equal(light, project.GetProperty("roleEnvironments").GetProperty("Security").GetGuid());
 
         // omitido = mantém
@@ -104,7 +104,7 @@ public sealed class EnvironmentRolesApiTests(PostgresFixture pg) : IAsyncLifetim
         Assert.Equal(2, kept.GetProperty("roleEnvironments").EnumerateObject().Count());
 
         // só um papel (o outro volta ao ambiente do projeto)
-        var one = await (await _http.PutAsJsonAsync($"/api/projects/{id}", new { name = "P2", repositoryUrl = "https://h/r.git", roleEnvironments = new Dictionary<string, Guid?> { ["Security"] = light, ["TechLead"] = null } })).Content.ReadFromJsonAsync<JsonElement>();
+        var one = await (await _http.PutAsJsonAsync($"/api/projects/{id}", new { name = "P2", repositoryUrl = "https://h/r.git", roleEnvironments = new Dictionary<string, Guid?> { ["Security"] = light, ["Reviewer"] = null } })).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(["Security"], one.GetProperty("roleEnvironments").EnumerateObject().Select(p => p.Name));
 
         // lista e leitura individual trazem os papéis
@@ -122,12 +122,12 @@ public sealed class EnvironmentRolesApiTests(PostgresFixture pg) : IAsyncLifetim
     public async Task An_environment_that_runs_a_role_of_a_project_cannot_be_deleted()
     {
         var light = await Environment("leve");
-        var project = await (await PostProject(new { name = "P", repositoryUrl = "https://h/r.git", roleEnvironments = new Dictionary<string, Guid?> { ["TechLead"] = light } })).Content.ReadFromJsonAsync<JsonElement>();
+        var project = await (await PostProject(new { name = "P", repositoryUrl = "https://h/r.git", roleEnvironments = new Dictionary<string, Guid?> { ["Reviewer"] = light } })).Content.ReadFromJsonAsync<JsonElement>();
 
         var refused = await _http.DeleteAsync($"/api/environments/{light}");
 
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
-        Assert.Contains("Tech Lead/Security", await refused.Content.ReadAsStringAsync());
+        Assert.Contains("Reviewer/Security", await refused.Content.ReadAsStringAsync());
 
         // apagar o projeto libera o ambiente (os vínculos saem junto)
         Assert.Equal(HttpStatusCode.NoContent, (await _http.DeleteAsync($"/api/projects/{project.GetProperty("id").GetGuid()}")).StatusCode);

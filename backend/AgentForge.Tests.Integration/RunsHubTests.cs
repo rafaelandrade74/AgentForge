@@ -99,7 +99,7 @@ public sealed class RunsHubTests(PostgresFixture pg) : IAsyncLifetime
     public async Task Agent_log_reaches_the_browser_in_under_two_seconds()
     {
         // o agente imprime a hora de emissão em cada linha, com 1 s entre elas
-        _adapter.RawShell[AgentRole.ScrumMaster] =
+        _adapter.RawShell[AgentRole.Orchestrator] =
             """for i in 1 2 3; do echo "evt:$(date +%s%3N)"; sleep 1; done; printf 'result:{"tasks":[{"key":"a","title":"A","dependsOn":[]}]}\n'""";
         var (project, demand) = await NewDemandAsync();
         var received = new ConcurrentQueue<Received>();
@@ -129,7 +129,7 @@ public sealed class RunsHubTests(PostgresFixture pg) : IAsyncLifetime
         {
             Assert.Equal(project.Id, r.Payload.GetProperty("projectId").GetGuid());
             Assert.Equal(demand.Id, r.Payload.GetProperty("demandId").GetGuid());
-            Assert.Equal("ScrumMaster", r.Payload.GetProperty("role").GetString());
+            Assert.Equal("Orchestrator", r.Payload.GetProperty("role").GetString());
         });
         Assert.Single(runEvents.Select(r => r.Payload.GetProperty("runId").GetGuid()).Distinct());
     }

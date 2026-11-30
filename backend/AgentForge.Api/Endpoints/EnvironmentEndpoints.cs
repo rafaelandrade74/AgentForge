@@ -99,7 +99,7 @@ public static class EnvironmentEndpoints
             if (await db.Projects.CountAsync(p => p.EnvironmentId == id) is var used and > 0)
                 return Results.Conflict(new { error = $"O ambiente está em uso por {used} projeto(s). Mude o ambiente deles antes de apagar." });
             if (await db.ProjectRoleEnvironments.CountAsync(r => r.EnvironmentId == id) is var roles and > 0)
-                return Results.Conflict(new { error = $"O ambiente roda papéis (Tech Lead/Security) de {roles} projeto(s). Mude isso nos projetos antes de apagar." });
+                return Results.Conflict(new { error = $"O ambiente roda papéis (Reviewer/Security) de {roles} projeto(s). Mude isso nos projetos antes de apagar." });
             return await db.ExecutionEnvironments.Where(e => e.Id == id).ExecuteDeleteAsync() > 0 ? Results.NoContent() : Results.NotFound();
         });
 

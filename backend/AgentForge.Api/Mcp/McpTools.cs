@@ -281,6 +281,29 @@ public sealed class McpToolRegistry
             Schema(Id("taskId", "UUID da tarefa", req: true)), readOnly: false, destructive: false,
             async c => Outcome(await c.Get<WorkflowActions>().SkipAsync(c.Id("taskId")), "Tarefa", "Avançada para o próximo estágio."));
 
+        Add("update_task", "Editar tarefa",
+            "Altera título, descrição, critérios de aceite, estimativa ou projeto de uma tarefa. Campos omitidos não mudam.",
+            Schema(Id("taskId", "UUID da tarefa", req: true),
+                   Id("projectId", "UUID do projeto (obrigatório para tarefas de demanda de grupo)"),
+                   Text("title", "Novo título"),
+                   Text("description", "Nova descrição"),
+                   Text("acceptanceCriteria", "Novos critérios de aceite"),
+                   Int("estimate", "Nova estimativa")),
+            readOnly: false, destructive: false,
+            async c =>
+            {
+                var id = c.Id("taskId");
+                var db = c.Db;
+                var item = await db.WorkItems.FirstOrDefaultAsync(w => w.Id == id, c.Ct) ?? throw NotFound("Tarefa");
+                if (c.Has("projectId")) item.ProjectId = c.Id("projectId");
+                if (c.Has("title")) item.Title = c.Text("title").Trim();
+                if (c.Has("description")) item.Description = c.Text("description", required: false);
+                if (c.Has("acceptanceCriteria")) item.AcceptanceCriteria = c.Text("acceptanceCriteria", required: false);
+                if (c.Has("estimate")) item.Estimate = c.Int("estimate", item.Estimate, 0, 1000);
+                await db.SaveChangesAsync(c.Ct);
+                return new { message = "Tarefa atualizada.", task = CrudEndpoints.ToDto(item) };
+            });
+
         Add("cancel_task", "Cancelar tarefa", "Cancela a tarefa: interrompe o agente em execução e apaga o worktree e o branch dela.",
             Schema(Id("taskId", "UUID da tarefa", req: true)), readOnly: false, destructive: true,
             async c => Outcome(await c.Get<WorkflowActions>().CancelAsync(c.Id("taskId")), "Tarefa", "Cancelada."));

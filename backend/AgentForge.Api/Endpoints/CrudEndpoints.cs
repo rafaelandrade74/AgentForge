@@ -3,6 +3,7 @@ using AgentForge.Execution;
 using AgentForge.Infrastructure.Persistence;
 using AgentForge.Orchestrator.Agents;
 using AgentForge.Orchestrator.Environments;
+using AgentForge.Orchestrator.Workflow;
 using AgentForge.Orchestrator.Workspaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -354,7 +355,7 @@ public static class CrudEndpoints
         g.MapGet("/{id:guid}", async (Guid id, AppDbContext db) =>
             await db.WorkItems.Include(w => w.Dependencies).FirstOrDefaultAsync(w => w.Id == id) is { } w
                 ? Results.Ok(ToDto(w)) : Results.NotFound());
-        g.MapPost("/", async (WorkItemInput i, AppDbContext db) =>
+        g.MapPost("/", async (WorkItemInput i, AppDbContext db, IWorkQueue queue, IWorkflowEventPublisher events) =>
         {
             var (error, deps) = await ResolveAsync(i, null, db);
             if (error is not null) return error;
@@ -364,7 +365,23 @@ public static class CrudEndpoints
                 AcceptanceCriteria = i.AcceptanceCriteria, Estimate = i.Estimate, State = i.State, Dependencies = deps,
             };
             db.WorkItems.Add(w);
+
+            var demand = await db.Demands.FirstAsync(d => d.Id == i.DemandId);
+            var reopened = false;
+            if (demand.Status == DemandStatus.Done)
+            {
+                demand.Status = DemandStatus.InProgress;
+                reopened = true;
+            }
+
             await db.SaveChangesAsync();
+
+            if (reopened)
+                await events.PublishChangeAsync(demand);
+
+            if (w.State is WorkItemState.Todo or WorkItemState.Backlog && demand.Status == DemandStatus.InProgress)
+                queue.EnqueueWorkItem(w.Id);
+
             return Results.Created($"/api/work-items/{w.Id}", ToDto(w));
         });
         g.MapPut("/{id:guid}", async (Guid id, WorkItemInput i, AppDbContext db) =>

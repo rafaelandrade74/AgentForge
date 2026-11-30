@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -13,7 +14,7 @@ import { MarkdownComponent } from '../shared/markdown.component';
 @Component({
   selector: 'app-demand-page',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, BadgeComponent, LiveLogComponent, MarkdownComponent, RunTimelineComponent],
+  imports: [FormsModule, RouterLink, MatButtonModule, BadgeComponent, LiveLogComponent, MarkdownComponent, RunTimelineComponent],
   template: `
     <div class="page">
       @if (demand(); as d) {
@@ -74,6 +75,33 @@ import { MarkdownComponent } from '../shared/markdown.component';
             <p class="muted">Nenhuma tarefa ainda{{ d.status === 'New' ? ' — inicie o refinamento.' : '.' }}</p>
           }
         </div>
+
+        @if (d.status === 'InProgress' || d.status === 'Done') {
+          @if (!showNewTask()) {
+            <button class="btn btn-secondary btn-sm" style="margin-top:8px" (click)="showNewTask.set(true)">+ Nova tarefa</button>
+          } @else {
+            <div class="card card-p" style="margin-top:8px">
+              <form (ngSubmit)="createTask()" #taskForm="ngForm" style="display:flex;flex-direction:column;gap:10px">
+                <div class="form-group">
+                  <div class="form-label">Título *</div>
+                  <input class="form-input" style="width:100%" name="taskTitle" [(ngModel)]="newTaskTitle" required maxlength="300" placeholder="O que precisa ser feito" />
+                </div>
+                <div class="form-group">
+                  <div class="form-label">Descrição</div>
+                  <textarea class="form-input" style="width:100%;min-height:80px;resize:vertical" name="taskDesc" [(ngModel)]="newTaskDesc" placeholder="Detalhes da tarefa…"></textarea>
+                </div>
+                <div class="form-group">
+                  <div class="form-label">Critérios de aceite</div>
+                  <textarea class="form-input" style="width:100%;min-height:60px;resize:vertical" name="taskCriteria" [(ngModel)]="newTaskCriteria" placeholder="Como validar que a tarefa está feita…"></textarea>
+                </div>
+                <div style="display:flex;gap:8px;justify-content:flex-end">
+                  <button class="btn btn-secondary btn-sm" type="button" (click)="showNewTask.set(false)">Cancelar</button>
+                  <button class="btn btn-primary btn-sm" type="submit" [disabled]="taskForm.invalid || creatingTask()">Criar tarefa</button>
+                </div>
+              </form>
+            </div>
+          }
+        }
 
         @if (d.status === 'InProgress' || d.status === 'Done') {
           <div class="branch-bar">
@@ -151,6 +179,11 @@ export class DemandPage {
   readonly usd = formatUsd;
   readonly backlogCount = computed(() => this.items().filter((i) => i.state === 'Backlog').length);
   readonly pushing = signal(false);
+  readonly showNewTask = signal(false);
+  readonly creatingTask = signal(false);
+  newTaskTitle = '';
+  newTaskDesc = '';
+  newTaskCriteria = '';
   readonly canPush = computed(() => {
     const d = this.demand();
     if (!d || (d.status !== 'InProgress' && d.status !== 'Done')) return false;
@@ -218,6 +251,33 @@ export class DemandPage {
 
   pushedLabel(iso: string): string {
     return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  }
+
+  createTask(): void {
+    this.creatingTask.set(true);
+    const d = this.demand()!;
+    this.api.createWorkItem({
+      demandId: d.id,
+      projectId: d.projectId ?? this.project()?.id,
+      title: this.newTaskTitle.trim(),
+      description: this.newTaskDesc,
+      acceptanceCriteria: this.newTaskCriteria,
+      state: 'Todo',
+    }).subscribe({
+      next: () => {
+        this.creatingTask.set(false);
+        this.showNewTask.set(false);
+        this.newTaskTitle = '';
+        this.newTaskDesc = '';
+        this.newTaskCriteria = '';
+        this.loadAll();
+        this.snack.open('Tarefa criada.', 'OK', { duration: 3000 });
+      },
+      error: () => {
+        this.creatingTask.set(false);
+        this.snack.open('Não foi possível criar a tarefa.', 'OK', { duration: 5000 });
+      },
+    });
   }
 
   approvePlan(): void {

@@ -57,6 +57,8 @@ export class ApiService {
   workItemsOfProject = (projectId: string) => this.http.get<WorkItem[]>('/api/work-items', { params: { projectId } });
   workItemsOfDemand = (demandId: string) => this.http.get<WorkItem[]>('/api/work-items', { params: { demandId } });
   workItem = (id: string) => this.http.get<WorkItem>(`/api/work-items/${id}`);
+  createWorkItem = (input: { demandId: string; projectId?: string | null; title: string; description?: string; acceptanceCriteria?: string; estimate?: number; state?: string }) =>
+    this.http.post<WorkItem>('/api/work-items', input);
   diff = (id: string): Observable<string> => this.http.get(`/api/work-items/${id}/diff`, { responseType: 'text' });
   approve = (id: string) => this.http.post<void>(`/api/work-items/${id}/approve`, null);
   reject = (id: string, comment: string) => this.http.post<void>(`/api/work-items/${id}/reject`, { comment });

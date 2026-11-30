@@ -47,9 +47,19 @@ public partial class WorkItemProcessor(
                 Continue(await TransitionAsync(item, project, WorkflowEvent.HumanApproved, ct: ct)),
             WorkItemState.Todo when item.Dependencies.All(d => d.State == WorkItemState.Done) =>
                 Continue(await TransitionAsync(item, project, WorkflowEvent.Started, ct: ct)),
+            WorkItemState.InDevelopment when !demand.HasRole(AgentRole.Dev) =>
+                Continue(await TransitionAsync(item, project, WorkflowEvent.DevDone, ct: ct)),
             WorkItemState.InDevelopment => await DevStepAsync(item, demand, project, ct),
+            WorkItemState.TechLeadReview when !demand.HasRole(AgentRole.TechLead) && !demand.HasRole(AgentRole.Security) =>
+                Continue(await TransitionAsync(item, project, WorkflowEvent.ReviewsApproved, ct: ct)),
+            WorkItemState.TechLeadReview when !demand.HasRole(AgentRole.TechLead) =>
+                Continue(await TransitionAsync(item, project, WorkflowEvent.TechLeadApproved, ct: ct)),
             WorkItemState.TechLeadReview => await ReviewStepAsync(item, demand, project, ct),
+            WorkItemState.SecurityReview when !demand.HasRole(AgentRole.Security) =>
+                Continue(await TransitionAsync(item, project, WorkflowEvent.SecurityApproved, ct: ct)),
             WorkItemState.SecurityReview => await SecurityStepAsync(item, demand, project, ct),
+            WorkItemState.Qa when !demand.HasRole(AgentRole.Qa) =>
+                Continue(await TransitionAsync(item, project, WorkflowEvent.QaPassed, ct: ct)),
             WorkItemState.Qa => await QaStepAsync(item, demand, project, ct),
             _ => StepResult.Stop,
         };

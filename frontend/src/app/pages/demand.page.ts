@@ -35,6 +35,14 @@ import { MarkdownComponent } from '../shared/markdown.component';
             <button class="btn btn-primary" type="button" (click)="approvePlan()">Aprovar plano ({{ backlogCount() }})</button>
           }
         </div>
+        @if (d.roles) {
+          <div class="roles-info">
+            <span class="muted small">Agentes:</span>
+            @for (r of activeRoles(); track r) {
+              <span class="role-tag">{{ r }}</span>
+            }
+          </div>
+        }
         @if (d.description) {
           <div class="desc"><app-markdown [source]="d.description" /></div>
         }
@@ -95,6 +103,8 @@ import { MarkdownComponent } from '../shared/markdown.component';
     .small { font-size: 12px; }
     .crit { margin: .4rem 0 0; font-size: 13px; color: var(--text-1); }
     .bad-text { color: var(--danger); }
+    .roles-info { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .role-tag { font-size: 12px; padding: 2px 8px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 500; }
   `,
 })
 export class DemandPage {
@@ -116,6 +126,10 @@ export class DemandPage {
   readonly stateTone = STATE_TONE;
   readonly usd = formatUsd;
   readonly backlogCount = computed(() => this.items().filter((i) => i.state === 'Backlog').length);
+  readonly activeRoles = computed(() => {
+    const d = this.demand();
+    return d?.roles ? d.roles.split(',').map(r => r.trim()).filter(Boolean) : [];
+  });
   /** Só as execuções do refinamento (as das tarefas aparecem na tela de cada tarefa). */
   readonly cost = computed(() => this.runs().reduce((sum, r) => sum + r.costUsd, 0));
 

@@ -51,6 +51,8 @@ export interface Demand {
   title: string;
   description: string;
   status: DemandStatus;
+  /** Papéis ativos (CSV: Dev,TechLead,Security,Qa). Null = todos. */
+  roles?: string | null;
   createdAt: string;
 }
 

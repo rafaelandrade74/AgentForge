@@ -275,6 +275,9 @@ namespace AgentForge.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("PushedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Roles")
+                        .HasColumnType("text");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(32)

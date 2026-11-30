@@ -72,7 +72,13 @@ public class Demand
     public string? PushError { get; set; }
     public string? PullRequestUrl { get; set; }
     public int? PullRequestNumber { get; set; }
+    /// <summary>Papéis ativos nesta demanda (CSV: Dev,TechLead,Security,Qa). Null = todos.</summary>
+    public string? Roles { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public bool HasRole(AgentRole role) =>
+        Roles is null || Roles.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(r => r.Equals(role.ToString(), StringComparison.OrdinalIgnoreCase));
 }
 
 public class WorkItem

@@ -35,7 +35,7 @@ export class ApiService {
   // demandas
   demands = (projectId: string) => this.http.get<Demand[]>('/api/demands', { params: { projectId } });
   demand = (id: string) => this.http.get<Demand>(`/api/demands/${id}`);
-  createDemand = (d: { projectId?: string | null; projectGroupId?: string | null; title: string; description: string }) =>
+  createDemand = (d: { projectId?: string | null; projectGroupId?: string | null; title: string; description: string; roles?: string | null }) =>
     this.http.post<Demand>('/api/demands', d);
   openPullRequest = (workItemId: string, baseBranch?: string) =>
     this.http.post<PullRequestResult>(`/api/work-items/${workItemId}/pull-request`, { baseBranch: baseBranch || null });

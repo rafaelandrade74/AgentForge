@@ -145,13 +145,16 @@ public sealed class McpToolRegistry
         Add("create_demand", "Criar demanda",
             "Cria uma demanda em linguagem natural. Com start=true já inicia o refinamento: o Scrum Master lê o repositório e propõe as tarefas (gasta créditos do agente).",
             Schema(Id("projectId", "UUID do projeto", req: true), Text("title", "Título curto", req: true),
-                Text("description", "O que precisa ser feito, com critérios claros"), Bool("start", "Iniciar o refinamento agora (padrão false)")),
+                Text("description", "O que precisa ser feito, com critérios claros"), Bool("start", "Iniciar o refinamento agora (padrão false)"),
+                Text("roles", "Papéis ativos (CSV: Dev,TechLead,Security,Qa). Vazio = todos.")),
             readOnly: false, destructive: false,
             async c =>
             {
                 var projectId = c.Id("projectId");
                 if (!await c.Db.Projects.AnyAsync(p => p.Id == projectId, c.Ct)) throw NotFound("Projeto");
-                var d = new Demand { ProjectId = projectId, Title = c.Text("title", max: 300).Trim(), Description = c.Text("description", required: false) };
+                var rolesRaw = c.Text("roles", required: false);
+                var d = new Demand { ProjectId = projectId, Title = c.Text("title", max: 300).Trim(), Description = c.Text("description", required: false),
+                    Roles = string.IsNullOrWhiteSpace(rolesRaw) ? null : rolesRaw };
                 c.Db.Demands.Add(d);
                 await c.Db.SaveChangesAsync(c.Ct);
                 if (c.Bool("start")) Outcome(await c.Get<WorkflowActions>().StartDemandAsync(d.Id), "Demanda");

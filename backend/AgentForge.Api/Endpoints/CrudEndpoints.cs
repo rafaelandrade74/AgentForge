@@ -269,7 +269,7 @@ public static class CrudEndpoints
     }
 
     // ---------- Demands ----------
-    internal static DemandDto ToDto(Demand d) => new(d.Id, d.ProjectId, d.Title, d.Description, d.Status, d.CreatedAt, d.ProjectGroupId);
+    internal static DemandDto ToDto(Demand d) => new(d.Id, d.ProjectId, d.Title, d.Description, d.Status, d.CreatedAt, d.ProjectGroupId, d.Roles);
 
     private static async Task<IResult?> ValidateAsync(DemandInput i, AppDbContext db)
     {
@@ -296,7 +296,7 @@ public static class CrudEndpoints
         g.MapPost("/", async (DemandInput i, AppDbContext db) =>
         {
             if (await ValidateAsync(i, db) is { } bad) return bad;
-            var d = new Demand { ProjectId = i.ProjectId, ProjectGroupId = i.ProjectGroupId, Title = i.Title.Trim(), Description = i.Description, Status = i.Status };
+            var d = new Demand { ProjectId = i.ProjectId, ProjectGroupId = i.ProjectGroupId, Title = i.Title.Trim(), Description = i.Description, Status = i.Status, Roles = NormalizeRoles(i.Roles) };
             db.Demands.Add(d);
             await db.SaveChangesAsync();
             return Results.Created($"/api/demands/{d.Id}", ToDto(d));
@@ -310,11 +310,21 @@ public static class CrudEndpoints
             d.Title = i.Title.Trim();
             d.Description = i.Description;
             d.Status = i.Status;
+            d.Roles = NormalizeRoles(i.Roles);
             await db.SaveChangesAsync();
             return Results.Ok(ToDto(d));
         });
         g.MapDelete("/{id:guid}", async (Guid id, AppDbContext db) =>
             await db.Demands.Where(d => d.Id == id).ExecuteDeleteAsync() > 0 ? Results.NoContent() : Results.NotFound());
+    }
+
+    private static readonly HashSet<string> ValidRoles = ["Dev", "TechLead", "Security", "Qa"];
+    private static string? NormalizeRoles(string? roles)
+    {
+        if (string.IsNullOrWhiteSpace(roles)) return null;
+        var parsed = roles.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(r => ValidRoles.Contains(r)).Distinct().ToList();
+        return parsed.Count == 0 || parsed.Count == ValidRoles.Count ? null : string.Join(",", parsed);
     }
 
     // ---------- WorkItems ----------

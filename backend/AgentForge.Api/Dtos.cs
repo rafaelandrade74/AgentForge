@@ -16,8 +16,8 @@ public record ProjectDto(Guid Id, string Name, string RepositoryUrl, string Base
     string BuildCommand, string TestCommand, bool AutoMode, DateTime CreatedAt, Guid? EnvironmentId = null, Guid? StackProfileId = null,
     Dictionary<string, Guid>? RoleEnvironments = null, string PullRequestBaseBranch = "", bool HasGitHubToken = false, Guid? ProjectGroupId = null);
 
-public record DemandInput(Guid? ProjectId, string Title, string Description = "", DemandStatus Status = DemandStatus.New, Guid? ProjectGroupId = null);
-public record DemandDto(Guid Id, Guid? ProjectId, string Title, string Description, DemandStatus Status, DateTime CreatedAt, Guid? ProjectGroupId = null);
+public record DemandInput(Guid? ProjectId, string Title, string Description = "", DemandStatus Status = DemandStatus.New, Guid? ProjectGroupId = null, string? Roles = null);
+public record DemandDto(Guid Id, Guid? ProjectId, string Title, string Description, DemandStatus Status, DateTime CreatedAt, Guid? ProjectGroupId = null, string? Roles = null);
 
 public record WorkItemInput(Guid DemandId, string Title, string Description = "", string AcceptanceCriteria = "",
     int Estimate = 0, WorkItemState State = WorkItemState.Backlog, List<Guid>? DependsOnIds = null, Guid? ProjectId = null);

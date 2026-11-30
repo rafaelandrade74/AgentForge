@@ -371,7 +371,8 @@ export class TaskPage {
       if (!withContext) return;
       this.api.demand(w.demandId).subscribe((d) => {
         this.demand.set(d);
-        if (d.projectId) this.api.project(d.projectId).subscribe((p) => this.project.set(p));
+        const pid = w.projectId ?? d.projectId;
+        if (pid) this.api.project(pid).subscribe((p) => this.project.set(p));
       });
     });
   }

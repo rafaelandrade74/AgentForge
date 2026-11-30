@@ -82,6 +82,17 @@ import { MarkdownComponent } from '../shared/markdown.component';
           } @else {
             <div class="card card-p" style="margin-top:8px">
               <form (ngSubmit)="createTask()" #taskForm="ngForm" style="display:flex;flex-direction:column;gap:10px">
+                @if (d.projectGroupId) {
+                  <div class="form-group">
+                    <div class="form-label">Projeto *</div>
+                    <select class="form-input" style="width:100%" name="taskProject" [(ngModel)]="newTaskProjectId" required>
+                      <option value="" disabled>Selecione o projeto</option>
+                      @for (p of groupProjects(); track p.id) {
+                        <option [value]="p.id">{{ p.name }}</option>
+                      }
+                    </select>
+                  </div>
+                }
                 <div class="form-group">
                   <div class="form-label">Título *</div>
                   <input class="form-input" style="width:100%" name="taskTitle" [(ngModel)]="newTaskTitle" required maxlength="300" placeholder="O que precisa ser feito" />
@@ -168,6 +179,7 @@ export class DemandPage {
   readonly demand = signal<Demand | null>(null);
   readonly project = signal<Project | null>(null);
   readonly groupName = signal<string | null>(null);
+  readonly groupProjects = signal<{id: string; name: string}[]>([]);
   readonly items = signal<WorkItem[]>([]);
   readonly runs = signal<RunSummary[]>([]);
   readonly live = signal<LiveLine[]>([]);
@@ -184,6 +196,7 @@ export class DemandPage {
   newTaskTitle = '';
   newTaskDesc = '';
   newTaskCriteria = '';
+  newTaskProjectId = '';
   readonly canPush = computed(() => {
     const d = this.demand();
     if (!d || (d.status !== 'InProgress' && d.status !== 'Done')) return false;
@@ -256,9 +269,10 @@ export class DemandPage {
   createTask(): void {
     this.creatingTask.set(true);
     const d = this.demand()!;
+    const pid = d.projectGroupId ? (this.newTaskProjectId || null) : (d.projectId ?? this.project()?.id);
     this.api.createWorkItem({
       demandId: d.id,
-      projectId: d.projectId ?? this.project()?.id,
+      projectId: pid,
       title: this.newTaskTitle.trim(),
       description: this.newTaskDesc,
       acceptanceCriteria: this.newTaskCriteria,
@@ -270,6 +284,7 @@ export class DemandPage {
         this.newTaskTitle = '';
         this.newTaskDesc = '';
         this.newTaskCriteria = '';
+        this.newTaskProjectId = '';
         this.loadAll();
         this.snack.open('Tarefa criada.', 'OK', { duration: 3000 });
       },
@@ -291,7 +306,10 @@ export class DemandPage {
     this.api.demand(this.id()).subscribe((d) => {
       this.demand.set(d);
       if (d.projectId) this.api.project(d.projectId).subscribe((p) => this.project.set(p));
-      else if (d.projectGroupId) this.api.projectGroup(d.projectGroupId).subscribe((g) => this.groupName.set(g.name));
+      else if (d.projectGroupId) {
+        this.api.projectGroup(d.projectGroupId).subscribe((g) => this.groupName.set(g.name));
+        this.api.projects().subscribe((ps) => this.groupProjects.set(ps.filter(p => p.projectGroupId === d.projectGroupId).map(p => ({ id: p.id, name: p.name }))));
+      }
     });
     this.loadItems();
     this.loadRuns();

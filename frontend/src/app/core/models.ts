@@ -53,6 +53,11 @@ export interface Demand {
   status: DemandStatus;
   /** Papéis ativos (CSV: Dev,TechLead,Security,Qa). Null = todos. */
   roles?: string | null;
+  branchName?: string | null;
+  pushedAt?: string | null;
+  pushError?: string | null;
+  pullRequestUrl?: string | null;
+  pullRequestNumber?: number | null;
   createdAt: string;
 }
 

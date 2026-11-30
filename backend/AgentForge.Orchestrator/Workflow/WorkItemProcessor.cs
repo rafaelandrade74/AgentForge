@@ -280,6 +280,8 @@ public partial class WorkItemProcessor(
                 try
                 {
                     await workspaces.MergeTaskIntoDemandAsync(project, item.DemandId, item.Id, CancellationToken.None);
+                    if (publisher is not null)
+                        await publisher.PublishDemandIncrementalAsync(item.DemandId, project.Id, CancellationToken.None);
                 }
                 catch (WorkspaceException ex)
                 {

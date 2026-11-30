@@ -63,4 +63,21 @@ public sealed class AutoBranchPublisher(AppDbContext db, PullRequestService pull
             await db.SaveChangesAsync(CancellationToken.None);
         }
     }
+
+    public async Task PublishDemandIncrementalAsync(Guid demandId, Guid projectId, CancellationToken ct)
+    {
+        var demand = await db.Demands.FirstOrDefaultAsync(d => d.Id == demandId, ct);
+        if (demand is null) return;
+        var project = await db.Projects.FirstOrDefaultAsync(p => p.Id == projectId, ct);
+        if (project is null) return;
+        try
+        {
+            await pullRequests.PushDemandBranchAsync(demand, project, ct);
+            logger.LogInformation("Push incremental do branch da demanda {Demand} no projeto {Project}", demandId, project.Name);
+        }
+        catch (PullRequestException ex)
+        {
+            logger.LogWarning("Push incremental do branch da demanda {Demand} no projeto {Project} falhou: {Error}", demandId, project.Name, Secrets.MaskUrls(ex.Message));
+        }
+    }
 }

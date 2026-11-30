@@ -51,6 +51,7 @@ export class ApiService {
   pushBranch = (workItemId: string) => this.http.post<PushResult>(`/api/work-items/${workItemId}/push`, null);
   startDemand = (id: string) => this.http.post<void>(`/api/demands/${id}/start`, null);
   approvePlan = (id: string) => this.http.post<void>(`/api/demands/${id}/approve-plan`, null);
+  pushDemand = (id: string) => this.http.post<{ branchName: string; pushedAt: string }>(`/api/demands/${id}/push`, null);
 
   // tarefas
   workItemsOfProject = (projectId: string) => this.http.get<WorkItem[]>('/api/work-items', { params: { projectId } });

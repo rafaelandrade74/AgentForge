@@ -75,6 +75,29 @@ import { MarkdownComponent } from '../shared/markdown.component';
           }
         </div>
 
+        @if (d.status === 'InProgress' || d.status === 'Done') {
+          <div class="branch-bar">
+            @if (d.branchName) {
+              <span class="mono small">{{ d.branchName }}</span>
+            }
+            @if (d.pushedAt) {
+              <span class="muted small">· publicado em {{ pushedLabel(d.pushedAt) }}</span>
+            }
+            @if (d.pushError && !d.pushedAt) {
+              <span class="bad-text small">{{ d.pushError }}</span>
+            }
+            <span class="spacer"></span>
+            @if (canPush()) {
+              <button class="btn btn-secondary btn-sm" type="button" [disabled]="pushing()" (click)="pushDemand()">
+                {{ d.pushedAt ? 'Push de novo' : 'Publicar branch (git push)' }}
+              </button>
+            }
+            @if (d.pullRequestUrl) {
+              <a class="btn btn-secondary btn-sm" [href]="d.pullRequestUrl" target="_blank" rel="noopener">PR #{{ d.pullRequestNumber }}</a>
+            }
+          </div>
+        }
+
         <h2>Scrum Master — ao vivo</h2>
         <app-live-log [lines]="live()" empty="Aguardando atividade do Scrum Master." />
 
@@ -103,6 +126,7 @@ import { MarkdownComponent } from '../shared/markdown.component';
     .small { font-size: 12px; }
     .crit { margin: .4rem 0 0; font-size: 13px; color: var(--text-1); }
     .bad-text { color: var(--danger); }
+    .branch-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; background: var(--bg-1); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; }
     .roles-info { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
     .role-tag { font-size: 12px; padding: 2px 8px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 500; }
   `,
@@ -126,6 +150,14 @@ export class DemandPage {
   readonly stateTone = STATE_TONE;
   readonly usd = formatUsd;
   readonly backlogCount = computed(() => this.items().filter((i) => i.state === 'Backlog').length);
+  readonly pushing = signal(false);
+  readonly canPush = computed(() => {
+    const d = this.demand();
+    if (!d || (d.status !== 'InProgress' && d.status !== 'Done')) return false;
+    const p = this.project();
+    if (p) return p.hasGitHubToken || /^(git@|ssh:\/\/)/.test(p.repositoryUrl);
+    return !!d.projectGroupId;
+  });
   readonly activeRoles = computed(() => {
     const d = this.demand();
     return d?.roles ? d.roles.split(',').map(r => r.trim()).filter(Boolean) : [];
@@ -167,6 +199,25 @@ export class DemandPage {
     this.api.startDemand(this.id()).subscribe({
       error: () => this.snack.open('Não foi possível iniciar o refinamento.', 'OK', { duration: 5000 }),
     });
+  }
+
+  pushDemand(): void {
+    this.pushing.set(true);
+    this.api.pushDemand(this.id()).subscribe({
+      next: () => {
+        this.pushing.set(false);
+        this.loadAll();
+        this.snack.open('Branch publicado.', 'OK', { duration: 4000 });
+      },
+      error: (err) => {
+        this.pushing.set(false);
+        this.snack.open(err?.error?.error ?? 'Não foi possível publicar o branch.', 'OK', { duration: 5000 });
+      },
+    });
+  }
+
+  pushedLabel(iso: string): string {
+    return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   }
 
   approvePlan(): void {

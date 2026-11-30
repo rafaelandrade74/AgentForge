@@ -9,10 +9,13 @@ public interface IBranchPublisher
 {
     Task PublishAsync(Guid workItemId, CancellationToken ct);
     Task PublishDemandAsync(Guid demandId, CancellationToken ct);
+    /// <summary>Push incremental do branch da demanda após merge de tarefa (não exige Done).</summary>
+    Task PublishDemandIncrementalAsync(Guid demandId, Guid projectId, CancellationToken ct);
 }
 
 public sealed class NullBranchPublisher : IBranchPublisher
 {
     public Task PublishAsync(Guid workItemId, CancellationToken ct) => Task.CompletedTask;
     public Task PublishDemandAsync(Guid demandId, CancellationToken ct) => Task.CompletedTask;
+    public Task PublishDemandIncrementalAsync(Guid demandId, Guid projectId, CancellationToken ct) => Task.CompletedTask;
 }

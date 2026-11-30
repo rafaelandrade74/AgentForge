@@ -318,6 +318,8 @@ public sealed class EnvironmentQueueTests(PostgresFixture pg) : IAsyncLifetime
             PublishedDemands.Enqueue(demandId);
             return fail ? throw new InvalidOperationException("rede caiu") : Task.CompletedTask;
         }
+
+        public Task PublishDemandIncrementalAsync(Guid demandId, Guid projectId, CancellationToken ct) => Task.CompletedTask;
     }
 
     [PosixFact]

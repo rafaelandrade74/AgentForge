@@ -269,7 +269,8 @@ public static class CrudEndpoints
     }
 
     // ---------- Demands ----------
-    internal static DemandDto ToDto(Demand d) => new(d.Id, d.ProjectId, d.Title, d.Description, d.Status, d.CreatedAt, d.ProjectGroupId, d.Roles);
+    internal static DemandDto ToDto(Demand d) => new(d.Id, d.ProjectId, d.Title, d.Description, d.Status, d.CreatedAt, d.ProjectGroupId, d.Roles,
+        d.BranchName, d.PushedAt, d.PushError, d.PullRequestUrl, d.PullRequestNumber);
 
     private static async Task<IResult?> ValidateAsync(DemandInput i, AppDbContext db)
     {

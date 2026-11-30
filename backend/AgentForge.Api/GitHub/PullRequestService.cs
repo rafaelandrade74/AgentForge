@@ -152,8 +152,8 @@ public sealed partial class PullRequestService(
     {
         var demand = await db.Demands.FirstOrDefaultAsync(d => d.Id == demandId, ct)
                      ?? throw new PullRequestException("Demanda não encontrada.", StatusCodes.Status404NotFound);
-        if (demand.Status != DemandStatus.Done)
-            throw new PullRequestException("O branch só é publicado depois que todas as tarefas da demanda foram concluídas (Done).");
+        if (demand.Status is not (DemandStatus.InProgress or DemandStatus.Done))
+            throw new PullRequestException("O branch só pode ser publicado quando a demanda está em andamento ou concluída.");
         var projects = await ResolveProjectsAsync(demand, ct);
         foreach (var project in projects)
             await PushDemandBranchAsync(demand, project, ct);

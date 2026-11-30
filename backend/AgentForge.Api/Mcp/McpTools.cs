@@ -241,7 +241,8 @@ public sealed class McpToolRegistry
             {
                 var id = c.Id("taskId");
                 var item = await c.Db.WorkItems.AsNoTracking().FirstOrDefaultAsync(w => w.Id == id, c.Ct) ?? throw NotFound("Tarefa");
-                var project = await c.Db.Projects.AsNoTracking().FirstAsync(p => p.Id == c.Db.Demands.First(d => d.Id == item.DemandId).ProjectId, c.Ct);
+                var pid = item.ProjectId ?? c.Db.Demands.Where(d => d.Id == item.DemandId).Select(d => d.ProjectId).First();
+                var project = await c.Db.Projects.AsNoTracking().FirstAsync(p => p.Id == pid, c.Ct);
                 var diff = await c.Get<IWorkspaceManager>().GetDiffAsync(project, id, c.Ct, item.BaseCommit);
                 if (diff.Length == 0) return "(sem mudanças no branch ainda)";
                 return diff.Length <= MaxDiffChars ? diff : diff[..MaxDiffChars] + "\n… (diff truncado)";

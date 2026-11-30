@@ -43,7 +43,8 @@ public sealed partial class PullRequestService(
     {
         var item = await db.WorkItems.Include(w => w.Dependencies).FirstOrDefaultAsync(w => w.Id == workItemId, ct)
                    ?? throw new PullRequestException("Tarefa não encontrada.", StatusCodes.Status404NotFound);
-        var project = await db.Projects.FirstAsync(p => p.Id == db.Demands.First(d => d.Id == item.DemandId).ProjectId, ct);
+        var projectId = item.ProjectId ?? db.Demands.Where(d => d.Id == item.DemandId).Select(d => d.ProjectId).First();
+        var project = await db.Projects.FirstAsync(p => p.Id == projectId, ct);
         var branch = WorkspaceManager.BranchName(item.Id);
 
         if (item.State != WorkItemState.Done)
@@ -93,7 +94,8 @@ public sealed partial class PullRequestService(
                    ?? throw new PullRequestException("Tarefa não encontrada.", StatusCodes.Status404NotFound);
         if (item.State != WorkItemState.Done)
             throw new PullRequestException("O branch só é publicado depois que a tarefa passou por todas as etapas e foi aprovada (Done).");
-        var project = await db.Projects.FirstAsync(p => p.Id == db.Demands.First(d => d.Id == item.DemandId).ProjectId, ct);
+        var projectId = item.ProjectId ?? db.Demands.Where(d => d.Id == item.DemandId).Select(d => d.ProjectId).First();
+        var project = await db.Projects.FirstAsync(p => p.Id == projectId, ct);
 
         await PushBranchAsync(item, project, ct);
         return new PushResult(WorkspaceManager.BranchName(item.Id), item.PushedAt!.Value);

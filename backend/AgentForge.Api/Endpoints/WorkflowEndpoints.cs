@@ -51,8 +51,8 @@ public static class WorkflowEndpoints
             {
                 var item = await db.WorkItems.AsNoTracking().FirstOrDefaultAsync(w => w.Id == id, ct);
                 if (item is null) return Results.NotFound();
-                var project = await db.Projects.AsNoTracking()
-                    .FirstAsync(p => p.Id == db.Demands.First(d => d.Id == item.DemandId).ProjectId, ct);
+                var pid = item.ProjectId ?? db.Demands.Where(d => d.Id == item.DemandId).Select(d => d.ProjectId).First();
+                var project = await db.Projects.AsNoTracking().FirstAsync(p => p.Id == pid, ct);
                 return Results.Text(await workspaces.GetDiffAsync(project, id, ct, item.BaseCommit), "text/plain; charset=utf-8");
             })
             .WithSummary("Diff do branch da tarefa contra o branch base (texto).");

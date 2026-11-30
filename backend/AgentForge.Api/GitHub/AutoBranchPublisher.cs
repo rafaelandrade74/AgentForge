@@ -18,7 +18,8 @@ public sealed class AutoBranchPublisher(AppDbContext db, PullRequestService pull
         var item = await db.WorkItems.FirstOrDefaultAsync(w => w.Id == workItemId, ct);
         if (item is null || item.State != WorkItemState.Done || item.PushedAt is not null) return;
 
-        var project = await db.Projects.FirstAsync(p => p.Id == db.Demands.First(d => d.Id == item.DemandId).ProjectId, ct);
+        var projectId = item.ProjectId ?? db.Demands.Where(d => d.Id == item.DemandId).Select(d => d.ProjectId).First();
+        var project = await db.Projects.FirstAsync(p => p.Id == projectId, ct);
         try
         {
             await pullRequests.PushBranchAsync(item, project, ct);

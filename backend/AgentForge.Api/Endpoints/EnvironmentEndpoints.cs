@@ -159,7 +159,7 @@ public static class EnvironmentEndpoints
         var itemIds = waiting.Where(w => !w.IsDemand).Select(w => w.Id).ToList();
         var demandIds = waiting.Where(w => w.IsDemand).Select(w => w.Id).ToList();
         var items = await db.WorkItems.AsNoTracking().Where(w => itemIds.Contains(w.Id))
-            .Join(db.Demands, w => w.DemandId, d => d.Id, (w, d) => new { w.Id, w.Title, d.ProjectId }).ToListAsync(ct);
+            .Join(db.Demands, w => w.DemandId, d => d.Id, (w, d) => new { w.Id, w.Title, ProjectId = w.ProjectId ?? d.ProjectId }).ToListAsync(ct);
         var demands = await db.Demands.AsNoTracking().Where(d => demandIds.Contains(d.Id)).Select(d => new { d.Id, d.Title, d.ProjectId }).ToListAsync(ct);
         var projectNames = await db.Projects.AsNoTracking().ToDictionaryAsync(p => p.Id, p => p.Name, ct);
 

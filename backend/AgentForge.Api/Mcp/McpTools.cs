@@ -209,7 +209,7 @@ public sealed class McpToolRegistry
                         ? parsed : throw new ToolInputException($"Estado '{s}' inválido.");
                 var items = await c.Db.WorkItems.AsNoTracking().Include(w => w.Dependencies)
                     .Where(w => (demandId == null || w.DemandId == demandId) && (state == null || w.State == state)
-                                && (projectId == null || c.Db.Demands.Any(d => d.Id == w.DemandId && d.ProjectId == projectId)))
+                                && (projectId == null || w.ProjectId == projectId || c.Db.Demands.Any(d => d.Id == w.DemandId && d.ProjectId == projectId)))
                     .OrderBy(w => w.CreatedAt).Take(200).ToListAsync(c.Ct);
                 return items.Select(CrudEndpoints.ToDto);
             });
@@ -329,7 +329,7 @@ public sealed class McpToolRegistry
                 var db = c.Db;
                 var waiting = await db.WorkItems.AsNoTracking()
                     .Where(w => w.State == WorkItemState.Backlog || w.State == WorkItemState.AwaitingApproval || w.State == WorkItemState.Blocked)
-                    .Join(db.Demands, w => w.DemandId, d => d.Id, (w, d) => new { w.Id, w.Title, w.State, w.BlockedReason, DemandId = d.Id, Demand = d.Title, d.ProjectId })
+                    .Join(db.Demands, w => w.DemandId, d => d.Id, (w, d) => new { w.Id, w.Title, w.State, w.BlockedReason, DemandId = d.Id, Demand = d.Title, ProjectId = w.ProjectId ?? d.ProjectId })
                     .ToListAsync(c.Ct);
                 var failed = await db.Demands.AsNoTracking().Where(d => d.Status == DemandStatus.Failed || d.Status == DemandStatus.New)
                     .Select(d => new { d.Id, d.Title, d.Status, d.ProjectId }).ToListAsync(c.Ct);
@@ -341,7 +341,8 @@ public sealed class McpToolRegistry
                         .Select(w => new { taskId = w.Id, w.Title, w.Demand, action = "get_task, get_task_diff → approve_task ou reject_task" }),
                     blocked = waiting.Where(w => w.State == WorkItemState.Blocked)
                         .Select(w => new { taskId = w.Id, w.Title, w.Demand, reason = w.BlockedReason, action = "retry_task ou cancel_task" }),
-                    readyForPullRequest = await db.Demands.AsNoTracking().Where(d => d.Status == DemandStatus.Done && d.PullRequestUrl == null)
+                    readyForPullRequest = await db.Demands.AsNoTracking()
+                        .Where(d => d.Status == DemandStatus.Done && d.PullRequestUrl == null && d.ProjectId != null)
                         .Join(db.Projects.Where(p => p.ProtectedGitHubToken != ""), d => d.ProjectId, p => p.Id,
                             (d, p) => new { demandId = d.Id, d.Title, project = p.Name, targetBranch = p.PullRequestBaseBranch != "" ? p.PullRequestBaseBranch : p.BaseBranch, action = "open_demand_pull_request" })
                         .ToListAsync(c.Ct),

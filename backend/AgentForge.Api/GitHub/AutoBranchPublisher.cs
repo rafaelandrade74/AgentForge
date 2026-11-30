@@ -38,15 +38,27 @@ public sealed class AutoBranchPublisher(AppDbContext db, PullRequestService pull
         var demand = await db.Demands.FirstOrDefaultAsync(d => d.Id == demandId, ct);
         if (demand is null || demand.Status != DemandStatus.Done || demand.PushedAt is not null) return;
 
-        var project = await db.Projects.FirstAsync(p => p.Id == demand.ProjectId, ct);
-        try
+        var projectIds = demand.ProjectId is { } pid
+            ? new List<Guid> { pid }
+            : await db.WorkItems.Where(w => w.DemandId == demandId && w.ProjectId != null)
+                .Select(w => w.ProjectId!.Value).Distinct().ToListAsync(ct);
+        var errors = new List<string>();
+        foreach (var projId in projectIds)
         {
-            await pullRequests.PushDemandBranchAsync(demand, project, ct);
+            var project = await db.Projects.FirstAsync(p => p.Id == projId, ct);
+            try
+            {
+                await pullRequests.PushDemandBranchAsync(demand, project, ct);
+            }
+            catch (PullRequestException ex)
+            {
+                logger.LogWarning("Publicação automática do branch da demanda {Demand} no projeto {Project} falhou", demandId, project.Name);
+                errors.Add($"{project.Name}: {Secrets.MaskUrls(ex.Message)}");
+            }
         }
-        catch (PullRequestException ex)
+        if (errors.Count > 0)
         {
-            logger.LogWarning("Publicação automática do branch da demanda {Demand} falhou", demandId);
-            var msg = Secrets.MaskUrls(ex.Message);
+            var msg = string.Join("; ", errors);
             demand.PushError = msg.Length > 480 ? msg[..480] : msg;
             await db.SaveChangesAsync(CancellationToken.None);
         }

@@ -154,8 +154,9 @@ public sealed partial class PullRequestService(
                      ?? throw new PullRequestException("Demanda não encontrada.", StatusCodes.Status404NotFound);
         if (demand.Status != DemandStatus.Done)
             throw new PullRequestException("O branch só é publicado depois que todas as tarefas da demanda foram concluídas (Done).");
-        var project = await db.Projects.FirstAsync(p => p.Id == demand.ProjectId, ct);
-        await PushDemandBranchAsync(demand, project, ct);
+        var projects = await ResolveProjectsAsync(demand, ct);
+        foreach (var project in projects)
+            await PushDemandBranchAsync(demand, project, ct);
         return demand;
     }
 
@@ -196,6 +197,8 @@ public sealed partial class PullRequestService(
                      ?? throw new PullRequestException("Demanda não encontrada.", StatusCodes.Status404NotFound);
         if (demand.Status != DemandStatus.Done)
             throw new PullRequestException("O PR só pode ser aberto depois que todas as tarefas da demanda foram concluídas (Done).");
+        if (demand.ProjectId is null)
+            throw new PullRequestException("Demandas de grupo não suportam PR pela demanda. Abra o PR por cada tarefa individualmente.");
         var project = await db.Projects.FirstAsync(p => p.Id == demand.ProjectId, ct);
         var branch = WorkspaceManager.DemandBranchName(demand.Id);
 
@@ -264,6 +267,17 @@ public sealed partial class PullRequestService(
         : gitMessage.Contains("non-fast-forward", StringComparison.OrdinalIgnoreCase) || gitMessage.Contains("rejected", StringComparison.OrdinalIgnoreCase)
             ? "O GitHub já tem um branch com este nome e outro histórico (push rejeitado). Apague-o no GitHub ou resolva manualmente."
         : "Não foi possível publicar o branch no GitHub: " + Secrets.MaskUrls(gitMessage);
+
+    private async Task<List<Project>> ResolveProjectsAsync(Demand demand, CancellationToken ct)
+    {
+        if (demand.ProjectId is { } pid)
+            return [await db.Projects.FirstAsync(p => p.Id == pid, ct)];
+        var projectIds = await db.WorkItems.Where(w => w.DemandId == demand.Id && w.ProjectId != null)
+            .Select(w => w.ProjectId!.Value).Distinct().ToListAsync(ct);
+        if (projectIds.Count == 0)
+            throw new PullRequestException("Demanda de grupo sem tarefas com projeto atribuído.");
+        return await db.Projects.Where(p => projectIds.Contains(p.Id)).ToListAsync(ct);
+    }
 
     private static string Body(WorkItem item, Project project)
     {

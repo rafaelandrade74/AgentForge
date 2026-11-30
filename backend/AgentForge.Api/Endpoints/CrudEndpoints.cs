@@ -391,6 +391,7 @@ public static class CrudEndpoints
             var (error, deps) = await ResolveAsync(i, id, db);
             if (error is not null) return error;
             w.DemandId = i.DemandId;
+            w.ProjectId = i.ProjectId;
             w.Title = i.Title.Trim();
             w.Description = i.Description;
             w.AcceptanceCriteria = i.AcceptanceCriteria;

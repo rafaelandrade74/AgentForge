@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -22,7 +23,7 @@ const MAX_DIFF_LINES = 4000;
 @Component({
   selector: 'app-task-page',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, BadgeComponent, LiveLogComponent, MarkdownComponent, RunTimelineComponent],
+  imports: [FormsModule, RouterLink, MatButtonModule, BadgeComponent, LiveLogComponent, MarkdownComponent, RunTimelineComponent],
   template: `
     <div class="page">
       @if (item(); as w) {
@@ -34,6 +35,7 @@ const MAX_DIFF_LINES = 4000;
             <app-badge [label]="'retrabalho ' + w.reworkCount + '/3'" tone="warn" />
           }
           <span class="spacer"></span>
+          <button class="btn btn-secondary btn-sm" type="button" (click)="startEditTask()">Editar</button>
           <span class="muted">Custo acumulado: <strong>{{ usd(totalCost()) }}</strong></span>
         </div>
 
@@ -112,12 +114,37 @@ const MAX_DIFF_LINES = 4000;
 
         <div class="cols">
           <section>
-            <h2>Descrição</h2>
-            <app-markdown [source]="w.description || '—'" />
-            <h3>Critérios de aceite</h3>
-            <app-markdown [source]="w.acceptanceCriteria || '—'" />
-            @if (w.branchName) {
-              <p class="muted small">Branch: <span class="mono">{{ w.branchName }}</span> · base {{ project()?.baseBranch }}</p>
+            @if (!editingTask()) {
+              <h2>Descrição</h2>
+              <app-markdown [source]="w.description || '—'" />
+              <h3>Critérios de aceite</h3>
+              <app-markdown [source]="w.acceptanceCriteria || '—'" />
+              @if (w.branchName) {
+                <p class="muted small">Branch: <span class="mono">{{ w.branchName }}</span> · base {{ project()?.baseBranch }}</p>
+              }
+            } @else {
+              <div class="edit-form">
+                <div class="form-group">
+                  <div class="form-label">Título</div>
+                  <input class="form-input" style="width:100%;font-size:16px;font-weight:600" [(ngModel)]="editTaskTitle" maxlength="300" />
+                </div>
+                <div class="form-group">
+                  <div class="form-label">Descrição</div>
+                  <textarea class="form-input" style="width:100%;min-height:100px;resize:vertical" [(ngModel)]="editTaskDesc"></textarea>
+                </div>
+                <div class="form-group">
+                  <div class="form-label">Critérios de aceite</div>
+                  <textarea class="form-input" style="width:100%;min-height:80px;resize:vertical" [(ngModel)]="editTaskCriteria"></textarea>
+                </div>
+                <div class="form-group">
+                  <div class="form-label">Estimativa</div>
+                  <input class="form-input" style="width:80px" type="number" min="0" [(ngModel)]="editTaskEstimate" />
+                </div>
+                <div style="display:flex;gap:8px">
+                  <button class="btn btn-primary btn-sm" type="button" [disabled]="!editTaskTitle.trim() || savingTask()" (click)="saveTask()">Salvar</button>
+                  <button class="btn btn-secondary btn-sm" type="button" (click)="editingTask.set(false)">Cancelar</button>
+                </div>
+              </div>
             }
           </section>
 
@@ -197,6 +224,7 @@ const MAX_DIFF_LINES = 4000;
     .dl.hunk { color: var(--info); background: rgba(96,165,250,.08); font-weight: 600; }
     .dl.meta { color: var(--text-1); font-weight: 600; }
     .add { color: var(--success); } .del { color: var(--danger); }
+    .edit-form { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--bg-1); border: 1px solid var(--border); border-radius: var(--radius); }
   `,
 })
 export class TaskPage {
@@ -229,6 +257,12 @@ export class TaskPage {
   private static readonly SKIPPABLE: Set<string> = new Set(['InDevelopment', 'ReviewerReview', 'SecurityReview', 'Qa']);
   readonly skippable = computed(() => { const s = this.item()?.state; return !!s && TaskPage.SKIPPABLE.has(s); });
   readonly stats = computed(() => (this.diffLines().length ? diffStats(this.diffLines()) : null));
+  readonly editingTask = signal(false);
+  readonly savingTask = signal(false);
+  editTaskTitle = '';
+  editTaskDesc = '';
+  editTaskCriteria = '';
+  editTaskEstimate = 0;
   readonly shownDiff = computed(() => this.diffLines().slice(0, MAX_DIFF_LINES));
 
   constructor() {
@@ -313,6 +347,40 @@ export class TaskPage {
       error: (err) => {
         this.openingPr.set(false);
         this.snack.open(err?.error?.error ?? 'Não foi possível abrir o PR.', 'OK', { duration: 9000 });
+      },
+    });
+  }
+
+  startEditTask(): void {
+    const w = this.item()!;
+    this.editTaskTitle = w.title;
+    this.editTaskDesc = w.description;
+    this.editTaskCriteria = w.acceptanceCriteria;
+    this.editTaskEstimate = w.estimate;
+    this.editingTask.set(true);
+  }
+
+  saveTask(): void {
+    this.savingTask.set(true);
+    const w = this.item()!;
+    this.api.updateWorkItem(w.id, {
+      demandId: w.demandId,
+      projectId: w.projectId,
+      title: this.editTaskTitle.trim(),
+      description: this.editTaskDesc,
+      acceptanceCriteria: this.editTaskCriteria,
+      estimate: this.editTaskEstimate,
+      state: w.state,
+    }).subscribe({
+      next: (updated) => {
+        this.savingTask.set(false);
+        this.editingTask.set(false);
+        this.item.set(updated);
+        this.snack.open('Tarefa atualizada.', 'OK', { duration: 3000 });
+      },
+      error: () => {
+        this.savingTask.set(false);
+        this.snack.open('Não foi possível salvar.', 'OK', { duration: 5000 });
       },
     });
   }

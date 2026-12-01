@@ -23,29 +23,55 @@ import { MarkdownComponent } from '../shared/markdown.component';
         } @else if (d.projectGroupId) {
           <a [routerLink]="['/groups', d.projectGroupId]">← {{ groupName() ?? 'Grupo' }}</a>
         }
-        <div class="row">
-          <h1>{{ d.title }}</h1>
-          <app-badge [label]="demandLabel[d.status]" [tone]="demandTone[d.status]" />
-          <span class="spacer"></span>
-          @if (d.status === 'New' || d.status === 'Failed') {
-            <button class="btn btn-primary" type="button" (click)="start()">
-              {{ d.status === 'Failed' ? 'Reexecutar refinamento' : 'Iniciar refinamento' }}
-            </button>
-          }
-          @if (backlogCount() > 0) {
-            <button class="btn btn-primary" type="button" (click)="approvePlan()">Aprovar plano ({{ backlogCount() }})</button>
-          }
-        </div>
-        @if (d.roles) {
-          <div class="roles-info">
-            <span class="muted small">Agentes:</span>
-            @for (r of activeRoles(); track r) {
-              <span class="role-tag">{{ r }}</span>
+        @if (!editingDemand()) {
+          <div class="row">
+            <h1>{{ d.title }}</h1>
+            <app-badge [label]="demandLabel[d.status]" [tone]="demandTone[d.status]" />
+            <span class="spacer"></span>
+            <button class="btn btn-secondary btn-sm" type="button" (click)="startEditDemand()">Editar</button>
+            @if (d.status === 'New' || d.status === 'Failed') {
+              <button class="btn btn-primary" type="button" (click)="start()">
+                {{ d.status === 'Failed' ? 'Reexecutar refinamento' : 'Iniciar refinamento' }}
+              </button>
+            }
+            @if (backlogCount() > 0) {
+              <button class="btn btn-primary" type="button" (click)="approvePlan()">Aprovar plano ({{ backlogCount() }})</button>
             }
           </div>
-        }
-        @if (d.description) {
-          <div class="desc"><app-markdown [source]="d.description" /></div>
+          @if (d.roles) {
+            <div class="roles-info">
+              <span class="muted small">Agentes:</span>
+              @for (r of activeRoles(); track r) {
+                <span class="role-tag">{{ r }}</span>
+              }
+            </div>
+          }
+          @if (d.description) {
+            <div class="desc"><app-markdown [source]="d.description" /></div>
+          }
+        } @else {
+          <div class="edit-form">
+            <div class="form-group">
+              <div class="form-label">Título</div>
+              <input class="form-input" style="width:100%;font-size:18px;font-weight:600" [(ngModel)]="editTitle" maxlength="300" />
+            </div>
+            <div class="form-group">
+              <div class="form-label">Descrição</div>
+              <textarea class="form-input" style="width:100%;min-height:100px;resize:vertical" [(ngModel)]="editDescription"></textarea>
+            </div>
+            <div class="form-group">
+              <div class="form-label">Agentes</div>
+              <div class="roles-check">
+                @for (r of allRoles; track r) {
+                  <label class="check-label"><input type="checkbox" [checked]="editRolesSet().has(r)" (change)="toggleEditRole(r)" /> {{ r }}</label>
+                }
+              </div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary btn-sm" type="button" [disabled]="!editTitle.trim() || savingDemand()" (click)="saveDemand()">Salvar</button>
+              <button class="btn btn-secondary btn-sm" type="button" (click)="editingDemand.set(false)">Cancelar</button>
+            </div>
+          </div>
         }
         @if (d.status === 'Failed') {
           <p class="bad-text">O Orquestrador não conseguiu produzir um plano válido. Veja a saída nas execuções abaixo e reexecute.</p>
@@ -168,6 +194,9 @@ import { MarkdownComponent } from '../shared/markdown.component';
     .branch-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; background: var(--bg-1); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; }
     .roles-info { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
     .role-tag { font-size: 12px; padding: 2px 8px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 500; }
+    .edit-form { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--bg-1); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; }
+    .roles-check { display: flex; gap: 16px; flex-wrap: wrap; }
+    .check-label { display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 14px; }
   `,
 })
 export class DemandPage {
@@ -204,6 +233,13 @@ export class DemandPage {
     if (p) return p.hasGitHubToken || /^(git@|ssh:\/\/)/.test(p.repositoryUrl);
     return !!d.projectGroupId;
   });
+  readonly editingDemand = signal(false);
+  readonly savingDemand = signal(false);
+  editTitle = '';
+  editDescription = '';
+  readonly editRolesSet = signal<Set<string>>(new Set());
+  readonly allRoles = ['Dev', 'Reviewer', 'Security', 'Qa'];
+
   readonly activeRoles = computed(() => {
     const d = this.demand();
     return d?.roles ? d.roles.split(',').map(r => r.trim()).filter(Boolean) : [];
@@ -291,6 +327,47 @@ export class DemandPage {
       error: () => {
         this.creatingTask.set(false);
         this.snack.open('Não foi possível criar a tarefa.', 'OK', { duration: 5000 });
+      },
+    });
+  }
+
+  startEditDemand(): void {
+    const d = this.demand()!;
+    this.editTitle = d.title;
+    this.editDescription = d.description;
+    const roles = d.roles ? d.roles.split(',').map(r => r.trim()).filter(Boolean) : [...this.allRoles];
+    this.editRolesSet.set(new Set(roles));
+    this.editingDemand.set(true);
+  }
+
+  toggleEditRole(role: string): void {
+    this.editRolesSet.update(s => {
+      const n = new Set(s);
+      n.has(role) ? n.delete(role) : n.add(role);
+      return n;
+    });
+  }
+
+  saveDemand(): void {
+    this.savingDemand.set(true);
+    const d = this.demand()!;
+    const rolesArr = this.allRoles.filter(r => this.editRolesSet().has(r));
+    const roles = rolesArr.length === this.allRoles.length ? null : rolesArr.join(',');
+    this.api.updateDemand(d.id, {
+      projectId: d.projectId,
+      title: this.editTitle.trim(),
+      description: this.editDescription,
+      roles,
+    }).subscribe({
+      next: (updated) => {
+        this.savingDemand.set(false);
+        this.editingDemand.set(false);
+        this.demand.set(updated);
+        this.snack.open('Demanda atualizada.', 'OK', { duration: 3000 });
+      },
+      error: () => {
+        this.savingDemand.set(false);
+        this.snack.open('Não foi possível salvar.', 'OK', { duration: 5000 });
       },
     });
   }
